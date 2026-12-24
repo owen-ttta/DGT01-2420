@@ -1,0 +1,93 @@
+ชุดทดสอบ Lab02_Judge.postman_collection.json ของวิชา รันผ่านตัวรัน Node (ไม่ใช่ Postman Runner), PostgreSQL ในเครื่อง
+
+1. Public Read & Auth
+  1.1 GET /api/products — Public List (200 OK) [200]
+    ✓ Status code is 200 OK
+    ✓ Response is a JSON array with at least 2 seeded products
+    ✓ No passwordHash or navigation user entity is leaked in JSON
+  1.2 GET /api/products/{{adminProductId}} — Public Detail (200 OK) [200]
+    ✓ Status code is 200 OK
+    ✓ Returned product matches adminProductId and valid fields
+  1.3 GET /api/products/99999 — Not Found (404) [404]
+    ✓ Status code is 404 Not Found
+  1.4 POST /api/auth/login — Wrong Password (401) [401]
+    ✓ Status code is 401 Unauthorized for wrong password
+  1.5 POST /api/auth/login — Staff Login (200 OK) [200]
+    ✓ Status code is 200 OK
+    ✓ Staff login returns JWT token and role Staff
+  1.6 POST /api/auth/login — Admin Login (200 OK) [200]
+    ✓ Status code is 200 OK
+    ✓ Admin login returns JWT token and role Admin
+  1.7 GET /api/auth/me — Verify Staff Token (200 OK) [200]
+    ✓ Status code is 200 OK
+    ✓ Current user claims match staff and Staff role
+
+2. Unauthenticated Write (401)
+  2.1 POST /api/products — No Token (401) [401]
+    ✓ Status code is 401 Unauthorized when creating without token
+  2.2 PUT /api/products/{{adminProductId}} — No Token (401) [401]
+    ✓ Status code is 401 Unauthorized when replacing without token
+  2.3 PATCH /api/products/{{adminProductId}} — Tampered Token (401) [401]
+    ✓ Status code is 401 Unauthorized when JWT signature is tampered
+  2.4 DELETE /api/products/{{adminProductId}} — No Token (401) [401]
+    ✓ Status code is 401 Unauthorized when deleting without token
+
+3. Staff Create, Validation & Own Update
+  3.1 POST /api/products — Staff Create Valid Item (201 Created) [201]
+    ✓ Status code is 201 Created
+    ✓ Created product has auto-generated id > 0 and matching fields
+    ✓ Created product records createdByUserId from JWT sub
+  3.2 POST /api/products — Empty Name [Edge Case] (400) [400]
+    ✓ Status code is 400 Bad Request when name is empty
+  3.3 POST /api/products — Negative Price [Edge Case] (400) [400]
+    ✓ Status code is 400 Bad Request when price < 0
+  3.4 POST /api/products — Negative Stock [Edge Case] (400) [400]
+    ✓ Status code is 400 Bad Request when stock < 0
+  3.5 PUT /api/products/{{staffProductId}} — Owner Full Replace (200 OK) [200]
+    ✓ Status code is 200 OK
+    ✓ Owner replaced all 3 fields and preserved id
+  3.6 PATCH /api/products/{{staffProductId}} — Owner Update Stock (200 OK) [200]
+    ✓ Status code is 200 OK
+    ✓ Stock updated to 50 while name and price remain unchanged
+
+4. Ownership (403), Admin Override & DELETE
+  4.1 PUT /api/products/{{adminProductId}} — Staff Cannot Replace Admin Item (403) [403]
+    ✓ Status code is 403 Forbidden when staff replaces admin product
+  4.2 PATCH /api/products/{{adminProductId}} — Staff Cannot Patch Admin Item (403) [403]
+    ✓ Status code is 403 Forbidden when staff patches admin product
+  4.3 DELETE /api/products/{{adminProductId}} — Staff Cannot Delete Admin Item (403) [403]
+    ✓ Status code is 403 Forbidden when staff deletes admin product
+  4.4 PATCH /api/products/{{staffProductId}} — Admin Override Update Price (200 OK) [200]
+    ✓ Status code is 200 OK
+    ✓ Admin updated price to 999 while name and stock remain unchanged
+  4.5 POST /api/products — Create Temp Item for Staff Delete (201 Created) [201]
+    ✓ Status code is 201 Created
+    ✓ Created temp staff item with id > 0
+  4.6 DELETE /api/products/{{staffDeleteId}} — Owner Deletes Own Item (204) [204]
+    ✓ Status code is 204 No Content when owner deletes own product
+  4.7 POST /api/products — Create Item for Admin Delete (201 Created) [201]
+    ✓ Status code is 201 Created
+    ✓ Created admin delete target with id > 0
+  4.8 DELETE /api/products/{{adminDeleteId}} — Admin Deletes Staff Item (204) [204]
+    ✓ Status code is 204 No Content when admin deletes staff product
+  4.9 DELETE /api/products/99999 — Delete Not Found (404) [404]
+    ✓ Status code is 404 Not Found when deleting non-existent product
+
+Requests 26 | Assertions 39 | Passed 39 | Failed 0
+--- restart API ---
+
+5. Post-Restart Persistence
+  5.1 GET /api/products/{{staffProductId}} — Persisted After Restart (200 OK) [200]
+    ✓ Status code is 200 OK
+    ✓ Updated product USB-C Hub Pro (price 999, stock 50) persisted in PostgreSQL
+  5.2 GET /api/products/{{staffDeleteId}} — Deleted Item Stays Deleted (404) [404]
+    ✓ Status code is 404 Not Found for deleted item after restart
+
+Requests 2 | Assertions 3 | Passed 3 | Failed 0
+ Id |        Name         |  Price  | Stock | CreatedByUserId 
+----+---------------------+---------+-------+-----------------
+  1 | Mechanical Keyboard | 2500.00 |    10 |               1
+  2 | Wireless Mouse      | 1200.00 |    25 |               1
+  3 | USB-C Hub Pro       |  999.00 |    50 |               2
+(3 rows)
+
