@@ -1,0 +1,49 @@
+ชุดทดสอบ Lab01_Judge.postman_collection.json ของวิชา รันผ่านตัวรัน Node (ไม่ใช่ Postman Runner)
+
+Problem 1 — GET All Products [Easy]
+  1.1 GET /api/products (200 OK) [200]
+    ✓ Status code is 200 OK
+    ✓ Response is a JSON array with at least 2 products
+    ✓ Each product contains id, name, price, and stock fields
+
+Problem 2 — GET Product by ID [Easy]
+  2.1 GET /api/products/1 — Found (200 OK) [200]
+    ✓ Status code is 200 OK
+    ✓ Returned product has id = 1 and valid structure
+  2.2 GET /api/products/99999 — Not Found [Edge Case] (404) [404]
+    ✓ Status code is 404 Not Found
+
+Problem 3 — POST Create Product [Easy]
+  3.1 POST /api/products — Valid Input (201 Created) [201]
+    ✓ Status code is 201 Created
+    ✓ Created product has auto-generated id and matching fields
+  3.2 POST /api/products — Empty Name [Edge Case] (400) [400]
+    ✓ Status code is 400 Bad Request when name is empty
+  3.3 POST /api/products — Negative Price [Edge Case] (400) [400]
+    ✓ Status code is 400 Bad Request when price < 0
+  3.4 POST /api/products — Negative Stock [Edge Case] (400) [400]
+    ✓ Status code is 400 Bad Request when stock < 0
+
+Problem 4 — PUT Replace Product [Medium]
+  4.1 PUT /api/products/{{createdProductId}} — Full Replace (200 OK) [200]
+    ✓ Status code is 200 OK
+    ✓ All fields replaced correctly
+  4.2 PUT /api/products/99999 — Not Found [Edge Case] (404) [404]
+    ✓ Status code is 404 Not Found
+
+Problem 5 — PATCH Partial Update [Medium]
+  5.1 PATCH /api/products/{{createdProductId}} — Update Stock Only (200 OK) [200]
+    ✓ Status code is 200 OK
+    ✓ Stock updated to 50 while Name and Price remain unchanged
+  5.2 PATCH /api/products/{{createdProductId}} — Update Price Only (200 OK) [200]
+    ✓ Status code is 200 OK
+    ✓ Price updated to 999 while Name and Stock remain unchanged
+  5.3 PATCH /api/products/99999 — Not Found [Edge Case] (404) [404]
+    ✓ Status code is 404 Not Found
+
+Final Check — Persistence Verification
+  6.1 GET /api/products/{{createdProductId}} — Verify Saved to db.json (200 OK) [200]
+    ✓ Status code is 200 OK
+    ✓ Data persisted accurately in db.json after POST, PUT, and PATCH
+
+Requests 13 | Assertions 21 | Passed 21 | Failed 0

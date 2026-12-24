@@ -1,0 +1,696 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+    "name": "Lab 01 Judge — .NET Core Inventory API",
+    "description": "ระบบตรวจคำตอบอัตโนมัติ (Auto-Judge) สำหรับ Lab 01: RESTful API ด้วย .NET Core (Controller)\n\nวิธีใช้งาน:\n1. ไปที่แท็บ Variables ของ Collection นี้ แล้วแก้ค่า baseUrl ให้ตรงกับ Port ที่รันได้จาก dotnet run (เช่น http://localhost:5050)\n2. กดปุ่ม Run Collection เพื่อตรวจคำตอบครบทุกข้อรวม Edge Cases\n3. เป้าหมายคือผ่านทุก Test Case (All Green)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5050",
+      "type": "string"
+    },
+    {
+      "key": "createdProductId",
+      "value": "3",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Problem 1 — GET All Products [Easy]",
+      "item": [
+        {
+          "name": "1.1 GET /api/products (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response is a JSON array with at least 2 products', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.be.an('array');",
+                  "    pm.expect(data.length).to.be.at.least(2);",
+                  "});",
+                  "",
+                  "pm.test('Each product contains id, name, price, and stock fields', function () {",
+                  "    const first = pm.response.json()[0];",
+                  "    pm.expect(first).to.have.property('id');",
+                  "    pm.expect(first).to.have.property('name');",
+                  "    pm.expect(first).to.have.property('price');",
+                  "    pm.expect(first).to.have.property('stock');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            },
+            "description": "ดึงรายการสินค้าทั้งหมดจาก db.json"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Problem 2 — GET Product by ID [Easy]",
+      "item": [
+        {
+          "name": "2.1 GET /api/products/1 — Found (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Returned product has id = 1 and valid structure', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.id).to.eql(1);",
+                  "    pm.expect(data.name).to.be.a('string').and.not.be.empty;",
+                  "    pm.expect(data.price).to.be.a('number');",
+                  "    pm.expect(data.stock).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "1"
+              ]
+            },
+            "description": "ดึงสินค้าที่มี ID = 1"
+          },
+          "response": []
+        },
+        {
+          "name": "2.2 GET /api/products/99999 — Not Found [Edge Case] (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/99999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "99999"
+              ]
+            },
+            "description": "Edge Case: ค้นหา ID ที่ไม่มีอยู่ในระบบ ต้องตอบ 404 Not Found"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Problem 3 — POST Create Product [Easy]",
+      "item": [
+        {
+          "name": "3.1 POST /api/products — Valid Input (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Created product has auto-generated id and matching fields', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.id).to.be.a('number').and.above(0);",
+                  "    pm.expect(data.name).to.eql('USB-C Hub');",
+                  "    pm.expect(data.price).to.eql(890);",
+                  "    pm.expect(data.stock).to.eql(15);",
+                  "    pm.collectionVariables.set('createdProductId', data.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            },
+            "description": "เพิ่มสินค้าใหม่ ระบบต้องรัน Id ให้อัตโนมัติและเซฟลง db.json",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"USB-C Hub\",\n  \"price\": 890,\n  \"stock\": 15\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "3.2 POST /api/products — Empty Name [Edge Case] (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400 Bad Request when name is empty', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            },
+            "description": "Edge Case: ส่ง Name เป็นค่าว่าง ต้องตอบ 400 Bad Request",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"   \",\n  \"price\": 500,\n  \"stock\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "3.3 POST /api/products — Negative Price [Edge Case] (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400 Bad Request when price < 0', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            },
+            "description": "Edge Case: ส่ง Price ติดลบ ต้องตอบ 400 Bad Request",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Invalid Price Item\",\n  \"price\": -100,\n  \"stock\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "3.4 POST /api/products — Negative Stock [Edge Case] (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400 Bad Request when stock < 0', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            },
+            "description": "Edge Case: ส่ง Stock ติดลบ ต้องตอบ 400 Bad Request",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Invalid Stock Item\",\n  \"price\": 500,\n  \"stock\": -5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Problem 4 — PUT Replace Product [Medium]",
+      "item": [
+        {
+          "name": "4.1 PUT /api/products/{{createdProductId}} — Full Replace (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('All fields replaced correctly', function () {",
+                  "    const data = pm.response.json();",
+                  "    const expectedId = Number(pm.collectionVariables.get('createdProductId'));",
+                  "    pm.expect(data.id).to.eql(expectedId);",
+                  "    pm.expect(data.name).to.eql('USB-C Hub Pro');",
+                  "    pm.expect(data.price).to.eql(1290);",
+                  "    pm.expect(data.stock).to.eql(20);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{createdProductId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{createdProductId}}"
+              ]
+            },
+            "description": "แก้ไขข้อมูลสินค้าทั้งก้อนตาม ID ที่สร้างจากข้อ 3",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"USB-C Hub Pro\",\n  \"price\": 1290,\n  \"stock\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4.2 PUT /api/products/99999 — Not Found [Edge Case] (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/99999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "99999"
+              ]
+            },
+            "description": "Edge Case: แก้ไข ID ที่ไม่มีอยู่ในระบบ ต้องตอบ 404 Not Found",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ghost Item\",\n  \"price\": 100,\n  \"stock\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Problem 5 — PATCH Partial Update [Medium]",
+      "item": [
+        {
+          "name": "5.1 PATCH /api/products/{{createdProductId}} — Update Stock Only (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Stock updated to 50 while Name and Price remain unchanged', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.stock).to.eql(50);",
+                  "    pm.expect(data.name).to.eql('USB-C Hub Pro');",
+                  "    pm.expect(data.price).to.eql(1290);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{createdProductId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{createdProductId}}"
+              ]
+            },
+            "description": "ส่งมาเฉพาะ stock = 50 ฟิลด์ name และ price ต้องคงค่าเดิมไว้",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stock\": 50\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "5.2 PATCH /api/products/{{createdProductId}} — Update Price Only (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Price updated to 999 while Name and Stock remain unchanged', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.price).to.eql(999);",
+                  "    pm.expect(data.name).to.eql('USB-C Hub Pro');",
+                  "    pm.expect(data.stock).to.eql(50);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{createdProductId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{createdProductId}}"
+              ]
+            },
+            "description": "ส่งมาเฉพาะ price = 999 ฟิลด์ name และ stock ต้องคงค่าเดิมไว้",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "5.3 PATCH /api/products/99999 — Not Found [Edge Case] (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/99999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "99999"
+              ]
+            },
+            "description": "Edge Case: PATCH ไปยัง ID ที่ไม่มีอยู่ในระบบ ต้องตอบ 404 Not Found",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stock\": 99\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Final Check — Persistence Verification",
+      "item": [
+        {
+          "name": "6.1 GET /api/products/{{createdProductId}} — Verify Saved to db.json (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Data persisted accurately in db.json after POST, PUT, and PATCH', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.name).to.eql('USB-C Hub Pro');",
+                  "    pm.expect(data.price).to.eql(999);",
+                  "    pm.expect(data.stock).to.eql(50);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{createdProductId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{createdProductId}}"
+              ]
+            },
+            "description": "ตรวจสอบว่าข้อมูลจากการทำ POST, PUT, PATCH ถูกบันทึกลง db.json จริง ไม่ได้แก้แค่ใน Memory"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
