@@ -1,0 +1,90 @@
+สคริปต์ทดสอบจาก Lab03_Judge.postman_collection.json รันผ่านตัวรัน Node (ไม่ใช่ Postman Runner), PostgreSQL ในเครื่อง (ไม่ใช่ Supabase)
+
+1. Baseline Regression & Auth
+  1.1 GET /api/products — Public List & Save adminProductId (200 OK) [200]
+    ✓ Status code is 200 OK
+    ✓ Returns at least 2 products with expected fields
+    ✓ No storageKey or passwordHash leaked in product JSON
+  1.2 POST /api/auth/login — Staff Login (200 OK) [200]
+    ✓ Status code is 200 OK
+    ✓ Returns Staff JWT and saves staffToken
+  1.3 POST /api/auth/login — Admin Login (200 OK) [200]
+    ✓ Status code is 200 OK
+    ✓ Returns Admin JWT and saves adminToken
+  1.4 GET /api/auth/me — Save staffUserId (200 OK) [200]
+    ✓ Status code is 200 OK and saves staffUserId
+  1.5 GET /api/auth/me — Save adminUserId (200 OK) [200]
+    ✓ Status code is 200 OK and saves adminUserId
+  1.6 POST /api/products — Staff Creates USB-C Hub (201 Created) [201]
+    ✓ Status code is 201 Created
+    ✓ Product belongs to staffUserId and saves staffProductId
+
+2. Upload Happy Path & Collision
+  2.1 POST hub/qc.png — Staff Uploads to Own Product (201 Created) [201]
+    ✓ Status code is 201 Created
+    ✓ Response includes Location header and public metadata without storageKey
+    ✓ Saves hubAttachmentId and hubByteLength
+  2.2 POST keyboard/qc.png — Admin Uploads Same Filename to Admin Product (201 Created) [201]
+    ✓ Status code is 201 Created
+    ✓ Returns distinct attachment id with same originalName and no storageKey
+    ✓ Saves keyboardAttachmentId and keyboardByteLength
+  2.3 POST hub-recheck/qc.png — Admin Uploads Second qc.png to Staff Product (201 Created) [201]
+    ✓ Status code is 201 Created
+    ✓ Records productId as staffProductId and uploadedByUserId as adminUserId
+    ✓ Saves recheckAttachmentId and recheckByteLength
+  2.4 POST exact-2mib.png — Boundary 2,097,152 bytes Accepted (201 Created) [201]
+    ✓ Status code is 201 Created
+    ✓ Accepts exact 2 MiB PNG and reports image/png
+    ✓ Saves exact2MiBAttachmentId
+
+3. File Validation & Rejection
+  3.1 POST missing file field — Rejected (400 Bad Request) [400]
+    ✓ Status code is 400 Bad Request
+  3.2 POST empty.png (0 bytes) — Rejected (400 Bad Request) [400]
+    ✓ Status code is 400 Bad Request
+  3.3 POST note.txt — Disallowed Extension Rejected (400 Bad Request) [400]
+    ✓ Status code is 400 Bad Request
+  3.4 POST fake.png — Forged Extension Without PNG Signature Rejected (400 Bad Request) [400]
+    ✓ Status code is 400 Bad Request
+  3.5 POST over-2mib.png (2 MiB + 1 byte) — Oversized Rejected (400 Bad Request) [400]
+    ✓ Status code is 400 Bad Request
+
+4. Security, Cross-Product & Download
+  4.1 POST Upload Without Token — Rejected (401 Unauthorized) [401]
+    ✓ Status code is 401 Unauthorized
+  4.2 POST Staff Uploads to Admin Product — Rejected (403 Forbidden) [403]
+    ✓ Status code is 403 Forbidden
+  4.3 POST Upload to Non-Existent Product 99999 — Rejected (404 Not Found) [404]
+    ✓ Status code is 404 Not Found
+  4.4 GET Download Without Token — Rejected (401 Unauthorized) [401]
+    ✓ Status code is 401 Unauthorized
+  4.5 GET Staff Downloads Admin Product Attachment — Rejected (403 Forbidden) [403]
+    ✓ Status code is 403 Forbidden
+  4.6 GET Admin Requests Keyboard Attachment Under Staff Product — Cross-Product Check (404 Not Found) [404]
+    ✓ Status code is 404 Not Found (attachment belongs to another product)
+  4.7 GET Staff Downloads Admin-Uploaded Recheck Image (200 OK) [200]
+    ✓ Status code is 200 OK
+    ✓ Returns image/png and attachment filename qc.png
+    ✓ Downloaded bytes match PNG magic header and recheckByteLength
+  4.8 GET Admin Downloads Keyboard Image — Distinct From Hub Image (200 OK) [200]
+    ✓ Status code is 200 OK
+    ✓ Returns image/png Content-Type
+    ✓ Keyboard bytes match keyboardByteLength and do not collide with hubByteLength
+  4.9 DELETE /api/products/{{staffProductId}} — Reject Delete With Attachments (409 Conflict) [409]
+    ✓ Status code is 409 Conflict (product has attachments)
+
+Requests 24 | Assertions 41 | Passed 41 | Failed 0
+--- restart API ---
+
+5. Post-Restart Persistence & Byte Integrity
+  5.1 GET Hub Image After Server Restart (200 OK) [200]
+    ✓ Status code is 200 OK after restart
+    ✓ Hub PNG bytes remain intact after restart
+  5.2 GET Keyboard Image After Server Restart (200 OK) [200]
+    ✓ Status code is 200 OK after restart
+    ✓ Keyboard PNG bytes remain intact after restart
+  5.3 GET /api/products/{{staffProductId}} — Public Read Still Works Without Token (200 OK) [200]
+    ✓ Status code is 200 OK without token
+    ✓ Public product JSON stays clean and hides internal attachments
+
+Requests 3 | Assertions 6 | Passed 6 | Failed 0

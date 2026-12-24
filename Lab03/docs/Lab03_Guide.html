@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab 03: Service Layer, Product Attachments &amp; Supabase — Guide ฝึกเขียนโค้ด</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --easy-bg: #dcfce7;
+      --easy-text: #166534;
+      --med-bg: #fef3c7;
+      --med-text: #92400e;
+      --get-bg: #dbeafe;
+      --get-text: #1d4ed8;
+      --post-bg: #dcfce7;
+      --post-text: #15803d;
+      --delete-bg: #fee2e2;
+      --delete-text: #b91c1c;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .brand {
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .brand h1 {
+      font-size: 17px;
+      line-height: 1.35;
+      margin: 0;
+    }
+    .brand p {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin: 4px 0 0;
+    }
+
+    .progress-box {
+      background: var(--surface-alt);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .progress-bar {
+      height: 7px;
+      background: #cbd5e1;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2563eb, #10b981);
+      transition: width 0.25s ease;
+    }
+
+    .nav-group-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 0 0 8px 8px;
+    }
+    .nav-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .nav-list a {
+      display: block;
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 8px;
+      transition: all 0.15s ease;
+    }
+    .nav-list a:hover {
+      background: var(--surface-alt);
+      color: var(--primary);
+    }
+
+    .main {
+      max-width: 960px;
+      width: 100%;
+      min-width: 0;
+      margin: 0 auto;
+      padding: 36px 40px 80px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 32px 34px;
+      margin-bottom: 32px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+    }
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .hero-badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+    }
+    .hero h2 {
+      font-size: 27px;
+      margin: 0 0 10px;
+      line-height: 1.3;
+    }
+    .hero p {
+      margin: 0;
+      color: #cbd5e1;
+      font-size: 15px;
+    }
+    .hero-meta {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 13px;
+      color: #93c5fd;
+    }
+
+    section {
+      margin-bottom: 40px;
+      scroll-margin-top: 24px;
+    }
+
+    .section-title {
+      font-size: 22px;
+      font-weight: 700;
+      margin: 0 0 14px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .step-pill {
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--primary);
+      color: #fff;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .time-pill {
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      margin-left: auto;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+    .card h3 {
+      margin: 0 0 10px;
+      font-size: 17px;
+    }
+    .card-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .card-header-row h3 { margin: 0; }
+
+    .callout {
+      border-left: 4px solid var(--primary);
+      background: var(--primary-soft);
+      padding: 14px 18px;
+      border-radius: 0 10px 10px 0;
+      margin: 16px 0;
+      font-size: 14.5px;
+    }
+    .callout.warn {
+      border-left-color: #d97706;
+      background: #fffbeb;
+    }
+    .callout.success {
+      border-left-color: #16a34a;
+      background: #f0fdf4;
+    }
+    .callout.danger {
+      border-left-color: #dc2626;
+      background: #fef2f2;
+    }
+
+    .checkpoint {
+      border: 1px solid #86efac;
+      border-left: 5px solid #16a34a;
+      background: #f0fdf4;
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin: 18px 0;
+    }
+    .checkpoint-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .checkpoint-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: #166534;
+      margin: 0;
+    }
+
+    .code-wrap {
+      position: relative;
+      margin: 12px 0 16px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--code-bg);
+      border: 1px solid #1e293b;
+    }
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 14px;
+      background: #1e293b;
+      color: #94a3b8;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+    }
+    .copy-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-family: 'IBM Plex Sans Thai', sans-serif;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .copy-btn:hover { background: rgba(255, 255, 255, 0.18); }
+    .copy-btn.copied { background: #16a34a; border-color: #16a34a; color: #fff; }
+
+    pre {
+      margin: 0;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--code-text);
+    }
+    code.inline {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88em;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 5px;
+      color: #b91c1c;
+      overflow-wrap: anywhere;
+    }
+
+    .problem-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 22px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 24px;
+      min-width: 0;
+    }
+    .problem-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 16px 22px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+    .problem-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .problem-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .problem-body { padding: 20px 22px; }
+
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    .badge-easy { background: var(--easy-bg); color: var(--easy-text); }
+    .badge-med { background: var(--med-bg); color: var(--med-text); }
+    .badge-public { background: #dbeafe; color: #1d4ed8; }
+    .badge-policy { background: #fef3c7; color: #92400e; }
+
+    .method {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      display: inline-block;
+    }
+    .method-get { background: var(--get-bg); color: var(--get-text); }
+    .method-post { background: var(--post-bg); color: var(--post-text); }
+    .method-delete { background: var(--delete-bg); color: var(--delete-text); }
+
+    .endpoint-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13.5px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .grid-2 > * { min-width: 0; }
+
+    .table-wrap { overflow-x: auto; margin: 12px 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-alt);
+      font-weight: 600;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    details.hint {
+      margin-top: 14px;
+      border: 1px dashed #94a3b8;
+      border-radius: 8px;
+      padding: 10px 14px;
+      background: #f8fafc;
+    }
+    details.hint summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13.5px;
+      color: var(--primary);
+      user-select: none;
+    }
+    details.hint[open] summary { margin-bottom: 10px; }
+
+    .check-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .check-item input {
+      width: 16px;
+      height: 16px;
+      accent-color: #16a34a;
+      cursor: pointer;
+    }
+
+    .folder-tree {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 18px;
+      line-height: 1.7;
+      white-space: pre;
+      overflow-x: auto;
+    }
+
+    .flow-steps {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .flow-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+    }
+    .flow-box strong {
+      display: block;
+      font-size: 12px;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      .main { padding: 24px 18px 60px; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .flow-steps { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      .sidebar, .copy-btn { display: none !important; }
+      .layout { display: block; }
+      .main { max-width: 100%; padding: 0; }
+      .problem-card, .card, .checkpoint { break-inside: avoid; box-shadow: none; }
+      body { background: #fff; }
+    }
+    .guide-test { margin: 16px 0 0; padding: 12px 15px; border-left: 3px solid #0f766e; background: #f0fdfa; border-radius: 0 8px 8px 0; }
+    .guide-test strong { color: #115e59; display: block; }
+    .guide-hint + .guide-hint { margin-top: 8px; }
+    .guide-hint p { margin: 0; }
+    .code-header { gap: 12px; }
+    .code-header span { overflow-wrap: anywhere; }
+    .copy-btn { flex-shrink: 0; }
+    .code-wrap[data-guide] .code-header span { color: #cbd5e1; }
+    .code-wrap[data-guide] .copy-btn { background: #174e6b; border-color: #397994; }
+    .code-wrap[data-guide] .copy-btn.copied { background: #15803d; }
+    .problem-body, .problem-title-group, .main, .card, .problem-card { min-width: 0; }
+    .problem-body p, .problem-body li, .problem-title, .endpoint-bar { overflow-wrap: anywhere; }
+    @media (max-width: 680px) {
+      .problem-head, .endpoint-bar, .checkpoint-head { flex-wrap: wrap; }
+      .card, .problem-body { padding: 16px; }
+      .folder-tree { max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-tag">DGT01 2420 · Lab 03 · Guide</span>
+        <h1>Service Layer, File Storage &amp; Supabase</h1>
+        <p>5 ขั้น + 5 Checkpoints · Inventory API v3</p>
+      </div>
+
+      <div class="progress-box">
+        <div class="progress-header">
+          <span>ความคืบหน้าแล็บ</span>
+          <span id="progressText">0 / 10</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <nav>
+        <div class="nav-group-title">สารบัญ</div>
+        <ul class="nav-list">
+          <li><a href="#overview">ภาพรวม &amp; กติกาไฟล์แนบ</a></li>
+          <li><a href="#guide">วิธีใช้โครงโค้ดและคำใบ้</a></li>
+          <li><a href="#step1">ขั้นที่ 1: Starter &amp; Supabase (20 นาที)</a></li>
+          <li><a href="#step2">ขั้นที่ 2: ProductAttachment &amp; Migration (25 นาที)</a></li>
+          <li><a href="#prob1">↳ ลายเซ็น 1: Fluent API &amp; 409</a></li>
+          <li><a href="#step3">ขั้นที่ 3: Service, Storage &amp; Upload (40 นาที)</a></li>
+          <li><a href="#prob2">↳ ลายเซ็น 2: AttachmentService.AttachAsync</a></li>
+          <li><a href="#prob3">↳ ลายเซ็น 3: AttachmentsController.Upload</a></li>
+          <li><a href="#step4">ขั้นที่ 4: Download &amp; Restart (25 นาที)</a></li>
+          <li><a href="#prob4">↳ ลายเซ็น 4: OpenAsync &amp; Download</a></li>
+          <li><a href="#step5">ขั้นที่ 5: Postman Judge (30 นาที)</a></li>
+          <li><a href="#prob5">↳ ตรวจงาน: รัน Judge 27/47</a></li>
+          <li><a href="#submission">ส่งงาน &amp; เกณฑ์ มคอ.3</a></li>
+          <li><a href="#troubleshooting">ปัญหาที่พบบ่อย &amp; โจทย์เสริม</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <header class="hero" id="overview">
+        
+        <h2>Lab 03: ออกแบบ Service Layer, ระบบไฟล์แนบสินค้า และเชื่อมต่อ Supabase</h2>
+        <p>ต่อยอดจากโปรเจกต์ <code style="color:#93c5fd;">Week3/Starter/</code> เพื่อแยกชั้น <strong>Controller → AttachmentService → IFileStorage (LocalFileStorage) + AppDbContext</strong> จัดเก็บไฟล์แนบ <code style="color:#93c5fd;">qc.png</code> นอกโปรเจกต์ไม่ให้ชื่อซ้ำเขียนทับกัน บันทึก metadata บน <strong>Supabase PostgreSQL</strong> และพิสูจน์ผลผ่าน Postman Auto-Judge</p>
+
+      </header>
+
+      <section>
+        <div class="card">
+          <h3 id="guide">วิธีใช้คู่มือฝึกเขียนโค้ด</h3>
+          <p>เริ่มจาก Starter ที่ให้มา อ่านผลที่ต้องการก่อนลงมือ แล้วคัดลอกโครงไปวางในไฟล์ที่ระบุ ค้นหา <code class="inline">TODO</code> และเขียนส่วนที่ขาดด้วยตนเอง หากติดให้เปิดคำใบ้ทีละข้อ แล้วทดสอบกับไฟล์จริงก่อนติ๊กว่าทำเสร็จ</p>
+          <div class="callout">
+            <strong>โครงโค้ดทำงานได้แค่ไหน</strong>
+            เติมช่อง <code class="inline">____</code> แล้วเอา <code class="inline">//</code> ออกเฉพาะบรรทัดที่เป็นโค้ด แทนที่ <code class="inline">throw new NotImplementedException(...)</code> ด้วยการทำงานของเมธอด เมื่อใช้ <code class="inline">await</code> ให้เติม <code class="inline">async</code> ที่หัวเมธอดด้วย โครงที่ยังว่างอาจ build ผ่านได้ จึงต้องทดสอบพฤติกรรมตามแต่ละ Checkpoint
+          </div>
+          <h3>โจทย์หลักและแผนการทำงาน 5 ขั้น</h3>
+          <p><strong>ปัญหาที่แก้:</strong>  พนักงานอัพโหลด <code class="inline">qc.png</code> ให้สินค้า USB-C Hub แล้ว Admin อัพโหลด <code class="inline">qc.png</code> ให้ Mechanical Keyboard (รวมทั้ง Admin แนบภาพตรวจซ้ำให้สินค้าของ Staff) หากใช้ชื่อไฟล์เดิมเป็นชื่อจัดเก็บ รูปจะเขียนทับกัน และหากเปิดสิทธิ์ไม่ถูก คนที่ดูราคาสินค้าหน้าร้านจะแอบเปิดไฟล์ตรวจภายในได้</p>
+          <div class="flow-steps">
+            <div class="flow-box"><strong>ขั้น 1 (20 นาที)</strong>Starter + Supabase Session Pooler + user-secrets</div>
+            <div class="flow-box"><strong>ขั้น 2 (25 นาที)</strong><code class="inline">ProductAttachment</code> + ความสัมพันธ์ + 409</div>
+            <div class="flow-box"><strong>ขั้น 3 (40 นาที)</strong><code class="inline">IFileStorage</code> + <code class="inline">AttachAsync</code> + Upload</div>
+            <div class="flow-box"><strong>ขั้น 4 (25 นาที)</strong><code class="inline">OpenAsync</code> + Download + Cross-Product</div>
+            <div class="flow-box"><strong>ขั้น 5 (30 นาที)</strong>Judge 27/47 + Restart + หลักฐาน 2 จุด</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>กติกา API, Access Matrix และโครงสร้างไฟล์เป้าหมาย</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Endpoint</th><th>สิทธิ์ที่อนุญาต</th><th>เงื่อนไขและผลลัพธ์</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="method method-get">GET</span> <code class="inline">/api/products</code> และ <code class="inline">/api/products/{id}</code></td>
+                  <td><span class="badge badge-public">[AllowAnonymous]</span></td>
+                  <td>คงผลเดิมจาก Lab 02 (<code class="inline">200 OK</code>) ไม่เปิดเผยข้อมูลไฟล์แนบภายใน (รองรับ Lab 04)</td>
+                </tr>
+                <tr>
+                  <td><span class="method method-post">POST</span> <code class="inline">/api/products/{productId}/attachments</code></td>
+                  <td><span class="badge badge-policy">ManageInventory + Owner/Admin</span></td>
+                  <td>รับ <code class="inline">multipart/form-data</code> ชื่อช่อง <code class="inline">file</code> · PNG เท่านั้น (<code class="inline">&gt; 0</code> และ <code class="inline">≤ 2 MiB</code> + ตรวจ magic bytes 8 ไบต์) · คืน <code class="inline">201</code> + Header <code class="inline">Location</code> โดย<strong>ห้าม</strong>ส่ง <code class="inline">storageKey</code></td>
+                </tr>
+                <tr>
+                  <td><span class="method method-get">GET</span> <code class="inline">/api/products/{productId}/attachments/{attachmentId}</code></td>
+                  <td><span class="badge badge-policy">ManageInventory + Owner/Admin</span></td>
+                  <td>ตรวจทั้งสิทธิ์สินค้าและคู่ <code class="inline">(ProductId, Id)</code> · คืน <code class="inline">200</code> + <code class="inline">image/png</code> + <code class="inline">Content-Disposition: attachment</code> · ข้ามสินค้าได้ <code class="inline">404</code> · ไฟล์บนดิสก์หายได้ <code class="inline">500 Problem</code></td>
+                </tr>
+                <tr>
+                  <td><span class="method method-delete">DELETE</span> <code class="inline">/api/products/{id}</code></td>
+                  <td><span class="badge badge-policy">ManageInventory + Owner/Admin</span></td>
+                  <td>หากสินค้ามีไฟล์แนบค้างอยู่ ให้ตอบ <code class="inline">409 Conflict</code> แทนการปล่อยให้ FK พัง</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="grid-2">
+            <div class="folder-tree">Week3/Starter/ (สิ่งที่แจกให้)
+├── InventoryApi.csproj (+ UserSecretsId)
+├── Program.cs (+ AddUserSecrets)
+├── appsettings.Development.json
+├── Controllers/ (Auth, Products)
+├── Data/ (AppDbContext, DbInitializer)
+├── Models/ (AppUser, AuthDtos, Product)
+└── Services/JwtTokenService.cs</div>
+            <div class="folder-tree">ส่วนที่สร้างเพิ่มใน Lab 03 (Challenges 1–5)
+├── Models/ProductAttachment.cs
+├── Models/AttachmentDtos.cs
+├── Storage/IFileStorage.cs
+├── Storage/LocalFileStorage.cs
+├── Services/AttachmentService.cs
+├── Controllers/AttachmentsController.cs
+└── Migrations/ (InitialCreate → AddProductAttachments)</div>
+          </div>
+        </div>
+      </section>
+
+
+
+      <!-- STEP 1 -->
+      <section id="step1">
+        <h2 class="section-title">
+          <span class="step-pill">ขั้นที่ 1</span>
+          เตรียม Starter, ตั้งค่า Supabase PostgreSQL และ Baseline Migration
+          <span class="time-pill">13:15–13:35 (20 นาที)</span>
+        </h2>
+
+        <div class="card">
+          <h3>1.1 แตก <code class="inline">Week3/Starter/</code> และตรวจชุดไฟล์ <code class="inline">TestFiles/</code></h3>
+          <p>แตกไฟล์ลงโฟลเดอร์ใหม่ที่เขียนได้ เก็บ <code class="inline">Starter/</code> คู่กับ <code class="inline">Lab/</code> ซึ่งมีไฟล์ <code class="inline">Lab03_Judge.postman_collection.json</code> และ <code class="inline">TestFiles/</code> ครบ 8 ไฟล์ คงโฟลเดอร์ย่อย <code class="inline">hub</code>, <code class="inline">keyboard</code> และ <code class="inline">hub-recheck</code> ไว้ เพราะทั้งสามมีไฟล์ชื่อ <code class="inline">qc.png</code> เหมือนกัน</p>
+          <p>เตรียม .NET 10 SDK, dotnet-ef 10.x และ Postman Desktop บน Windows ให้เปิด PowerShell ใน <code class="inline">Starter/</code> ที่เห็น <code class="inline">InventoryApi.csproj</code> รันทีละบรรทัดและหยุดแก้ทันทีถ้าคำสั่งใดไม่ผ่าน</p>
+          <div class="callout">
+            <strong>เช็กบัญชีก่อนเข้าแล็บ</strong>
+            <ul>
+              <li>เข้า <a href="https://supabase.com/dashboard">Supabase Dashboard</a> ด้วยบัญชีของตนเอง เช่น <strong>Continue with GitHub</strong> แล้วตรวจว่าองค์กรแบบ Free ยังสร้างโปรเจกต์ได้ <a href="https://supabase.com/docs/guides/platform/billing-on-supabase">โควตาฟรี 2 โปรเจกต์ที่กำลังทำงาน</a> นับรวมทุกองค์กรที่เราเป็น Owner หรือ Administrator</li>
+              
+            </ul>
+          </div>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Terminal — ตรวจสอบเครื่องมือและ Build Starter</span>
+              <button class="copy-btn" onclick="copyCode(this)">คัดลอก</button>
+            </div>
+            <pre><code>dotnet --version
+dotnet ef --version
+dotnet build</code></pre>
+          </div>
+          <div class="callout">
+            หากหา <code class="inline">dotnet</code> ไม่พบ ให้ติดตั้ง <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 SDK</a> แล้วเปิด Terminal ใหม่ หากพบ SDK แต่ไม่มีคำสั่ง <code class="inline">dotnet ef</code> ให้รัน <code class="inline">dotnet tool install --global dotnet-ef --version "10.*"</code> แล้วตรวจเวอร์ชันอีกครั้ง ถ้าติดตั้งไว้แล้วแต่เป็นรุ่นเก่า ให้เปลี่ยน <code class="inline">install</code> เป็น <code class="inline">update</code>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>1.2 สร้างโปรเจกต์ Supabase และเก็บ Connection String ด้วย <code class="inline">dotnet user-secrets</code></h3>
+          <ol>
+            <li>เข้า <a href="https://supabase.com/dashboard">Supabase Dashboard</a> เลือกองค์กร Free → <strong>New project</strong> ตั้งชื่อโปรเจกต์ใหม่เฉพาะแล็บ เช่น <code class="inline">lab03-inventory</code> กด <strong>Generate a password</strong> แล้วเก็บ <strong>Database password</strong> ในที่ปลอดภัย แยกจากรหัสเข้าบัญชี Supabase เลือก Region ใกล้ที่ใช้งาน เช่น <strong>Need a specific region? → Southeast Asia (Singapore)</strong></li>
+            <li>ที่ <strong>Data access</strong> เอาเครื่องหมายถูกออกจาก <strong>Enable Data API</strong> ก่อนกด <strong>Create new project</strong> เพราะตาราง <code class="inline">Users</code> มี <code class="inline">PasswordHash</code> และแล็บนี้เชื่อมผ่าน Npgsql เท่านั้น</li>
+            <li>ถ้าเห็น <strong>Coming up...</strong> และปุ่ม Connect ยังเป็นสีเทา ให้รอจนโปรเจกต์พร้อม ไม่ต้องสร้างโปรเจกต์ซ้ำ เมื่อโปรเจกต์พร้อมให้เปิด <a href="https://supabase.com/docs/guides/api/securing-your-api#disable-the-data-api">Integrations → Data API → Overview</a> และตรวจว่า Enable Data API ปิดอยู่ก่อนสร้างตาราง</li>
+            <li>เมื่อสถานะเป็น <strong>Healthy</strong> กด <strong>Connect → Direct (Connection string) → <a href="https://supabase.com/docs/guides/database/connecting-to-postgres">Session pooler</a></strong> คำว่า Direct ในแถวบนเป็นชื่อหมวด ในหมวดนี้ให้เลือกวงกลม <strong>Session pooler</strong> สำหรับ IPv4 พอร์ต <code class="inline">5432</code> เลื่อนลงไปที่ <strong>Connection parameters</strong> ดูค่า <code class="inline">host</code>, <code class="inline">port</code>, <code class="inline">database</code> และ <code class="inline">user</code> ของโปรเจกต์เดียวกัน</li>
+          </ol>
+          
+          <div class="callout danger">
+            <strong>ใช้ Session pooler</strong> ตรวจว่า Host ลงท้ายด้วย <code class="inline">pooler.supabase.com</code> และพอร์ตเป็น <code class="inline">5432</code> หลีกเลี่ยงตัวเลือก Direct connection ที่ใช้ IPv6 เป็นค่าเริ่มต้น และ Transaction pooler พอร์ต <code class="inline">6543</code> เก็บรหัสผ่านด้วย <code class="inline">dotnet user-secrets</code> ห้ามใส่ในโค้ด ไฟล์ตั้งค่า หรือภาพส่งงาน
+          </div>
+          <p>แทน <code class="inline">&lt;pooler-host&gt;</code> ด้วย host ทั้งชื่อโดยไม่ใส่พอร์ต แทน <code class="inline">&lt;project-ref&gt;</code> ด้วยส่วนหลังจุดของ user เช่น หากเห็น <code class="inline">postgres.abc123</code> ให้แทนเฉพาะ <code class="inline">abc123</code> ตรวจว่าไม่มีเครื่องหมาย &lt; &gt; ค้างอยู่ และไม่มี <code class="inline">postgres.</code> ซ้ำ ห้ามเดาคำนำหน้า host จากชื่อ Region</p>
+          <p>แก้สองค่านี้ในตัวแก้ไขข้อความก่อนวางทั้งบล็อกใน PowerShell เมื่อเห็น <code class="inline">Database password</code> ให้ใส่รหัสฐานข้อมูลตามที่เก็บไว้ แล้วกด Enter คำสั่งจะจัดการอักขระพิเศษและส่งค่าเข้า <a href="https://learn.microsoft.com/aspnet/core/security/app-secrets?view=aspnetcore-10.0">User Secrets</a> โดยไม่ต้องเขียนรหัสผ่านลงในบรรทัดคำสั่ง</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>PowerShell ใน Starter — ตั้งค่าฐานข้อมูล</span>
+              <button class="copy-btn" onclick="copyCode(this)">คัดลอก</button>
+            </div>
+            <pre><code>&amp; {
+    $cs = [System.Data.Common.DbConnectionStringBuilder]::new()
+    $cs.ConnectionString = 'Host=&lt;pooler-host&gt;;Port=5432;Database=postgres;Username=postgres.&lt;project-ref&gt;;SSL Mode=Require'
+    $sec = Read-Host 'Database password' -AsSecureString
+    $cs['Password'] = [System.Net.NetworkCredential]::new('', $sec).Password
+    @{ 'ConnectionStrings:DefaultConnection' = $cs.ConnectionString } |
+        ConvertTo-Json -Compress | dotnet user-secrets set
+}</code></pre>
+          </div>
+          <p><strong>ตรวจปลายทางก่อนสร้างตาราง</strong> รัน <code class="inline">dotnet ef dbcontext info</code> ใน Starter ตรวจว่า <code class="inline">Database name</code> เป็น <code class="inline">postgres</code> และ <code class="inline">Data source</code> ตรงกับ Host ของ Session pooler ที่เลือกและลงท้ายด้วย <code class="inline">:5432</code> คำสั่งนี้ตรวจค่าตั้งต้น ส่วนการล็อกอินเข้าฐานจริงให้ดูผล <code class="inline">database update</code> และตารางในโปรเจกต์ของเรา</p>
+          <p>สร้าง <code class="inline">InitialCreate</code> เพียงครั้งเดียวใน Starter ใหม่ <strong>รันทีละบรรทัด</strong> เมื่อ <code class="inline">database update</code> สำเร็จให้เริ่ม API และรอข้อความ <code class="inline">Now listening on: http://localhost:5050</code> เพื่อให้ระบบสร้างข้อมูลตั้งต้น</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Terminal — สร้างตารางและรัน API</span>
+              <button class="copy-btn" onclick="copyCode(this)">คัดลอก</button>
+            </div>
+            <pre><code>dotnet ef migrations add InitialCreate
+dotnet ef database update
+dotnet run --urls http://localhost:5050</code></pre>
+          </div>
+          <div class="callout">
+            <strong>อ่านผล migration ครั้งแรก</strong> ฐานว่างอาจแสดง <code class="inline">Failed executing DbCommand</code> ตรงคำสั่งอ่าน <code class="inline">__EFMigrationsHistory</code> ก่อนมีตารางนี้ ให้ดูต่อจนจบ หากเห็น <code class="inline">Applying migration ... InitialCreate</code> แล้วตามด้วย <code class="inline">Done.</code> และ <code class="inline">$LASTEXITCODE</code> เท่ากับ 0 ให้เปิด <strong>Table Editor → public → __EFMigrationsHistory</strong> ตรวจว่ามีแถวลงท้ายด้วย InitialCreate แล้วจึงรัน API หากคำสั่งจบด้วยข้อผิดพลาดให้หยุดแก้ก่อน และอย่าสร้าง migration เดิมซ้ำ
+          </div>
+          <details class="hint">
+            <summary>แผนสำรองเมื่อโควตาเต็มหรือเชื่อมต่อ Supabase ไม่ได้</summary>
+            <p>ใช้ PostgreSQL 17/18 ที่เปิดอยู่ในเครื่อง เลือกฐานใหม่สำหรับแล็บนี้ แก้พอร์ตและชื่อผู้ใช้ให้ตรงกับเครื่อง รันคำสั่งนี้แทนการตั้งค่า Supabase ข้างบน แล้วกรอกรหัสผ่าน PostgreSQL ของเครื่องที่เคยใช้ใน Lab 02</p>
+            <div class="code-wrap">
+              <div class="code-header">
+                <span>PowerShell — เฉพาะกรณีใช้ PostgreSQL ในเครื่อง</span>
+                <button class="copy-btn" onclick="copyCode(this)">คัดลอก</button>
+              </div>
+              <pre><code>&amp; {
+    $cs = [System.Data.Common.DbConnectionStringBuilder]::new()
+    $cs.ConnectionString = 'Host=localhost;Port=5432;Database=inventory_lab03;Username=postgres'
+    $sec = Read-Host 'Database password' -AsSecureString
+    $cs['Password'] = [System.Net.NetworkCredential]::new('', $sec).Password
+    @{ 'ConnectionStrings:DefaultConnection' = $cs.ConnectionString } |
+        ConvertTo-Json -Compress | dotnet user-secrets set
+}</code></pre>
+            </div>
+            <p>หากยังไม่มี migration ให้รัน <code class="inline">dotnet ef migrations add InitialCreate</code> ก่อน จากนั้นทั้งกรณีสร้างใหม่และมี migration อยู่แล้วให้รัน <code class="inline">dotnet ef database update</code> แล้วรัน API เปิดดูตารางใน pgAdmin แทน Table Editor ชั่วคราว เมื่อกลับมาใช้ Supabase ให้หยุด API ตั้งค่า Session pooler ใหม่ ใช้ migrations เดิมรัน <code class="inline">dotnet ef database update</code> แล้วเริ่ม API อีกครั้ง</p>
+            <p><strong>ข้อมูลเดิมไม่ย้ายตาม</strong> ฐานใหม่จะไม่มีสินค้าหรือแถวไฟล์ที่เคยสร้างเอง ให้สร้างสินค้าของ Staff ใหม่ อัปโหลดและรัน Judge ซ้ำบน Supabase เพื่อเก็บหลักฐาน ระวังไฟล์จากรอบเดิมยังอยู่บนดิสก์ ให้เทียบเฉพาะคีย์ที่อยู่ในฐานที่ใช้งาน</p>
+          </details>
+        </div>
+
+        <div class="card">
+          <h3>1.3 สร้างสินค้าของ Staff ใน Postman Desktop</h3>
+          <ol>
+            <li>ส่ง <code class="inline">GET http://localhost:5050/api/products</code> โดยไม่ใส่ Token จด <code class="inline">id</code> ของ Mechanical Keyboard ไว้เป็นรหัสสินค้าของ Admin</li>
+            <li>ส่ง <code class="inline">POST http://localhost:5050/api/auth/login</code> เลือก <strong>Body → raw → JSON</strong> ใช้ข้อมูล Staff ด้านล่าง เมื่อได้ <code class="inline">200</code> คัดลอกเฉพาะค่า <code class="inline">token</code> โดยไม่รวมเครื่องหมายคำพูด</li>
+          </ol>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Body สำหรับเข้าสู่ระบบ Staff</span>
+              <button class="copy-btn" onclick="copyCode(this)">คัดลอก</button>
+            </div>
+            <pre><code>{"username":"staff","password":"Staff@123"}</code></pre>
+          </div>
+          <p>ส่ง <code class="inline">POST http://localhost:5050/api/products</code> เลือก <strong>Authorization → Bearer Token</strong> วาง Token ของ Staff แล้วส่ง Body แบบ raw → JSON จดค่า <code class="inline">id</code> จากผล <code class="inline">201 Created</code> เป็นรหัสฮับสำหรับขั้น 3–4 ระบบกำหนด <code class="inline">createdByUserId</code> จาก Token</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Body สำหรับสร้างสินค้าของ Staff</span>
+              <button class="copy-btn" onclick="copyCode(this)">คัดลอก</button>
+            </div>
+            <pre><code>{"name":"USB-C Hub","price":890,"stock":15}</code></pre>
+          </div>
+          <p>เปิดอีกแท็บ ส่ง <code class="inline">POST http://localhost:5050/api/auth/login</code> ด้วยข้อมูล Admin เก็บ Token ของสองบัญชีแยกกัน ถ้าได้ <code class="inline">401</code> ให้ Login ใหม่ หลีกเลี่ยงการถ่ายภาพ Token หรือ PasswordHash</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Body สำหรับเข้าสู่ระบบ Admin</span>
+              <button class="copy-btn" onclick="copyCode(this)">คัดลอก</button>
+            </div>
+            <pre><code>{"username":"admin","password":"Admin@123"}</code></pre>
+          </div>
+        </div>
+
+        <div class="checkpoint">
+          <div class="checkpoint-head">
+            <h4 class="checkpoint-title">Checkpoint 1 · Supabase พร้อม + Baseline ทำงาน</h4>
+            <label class="check-item"><input type="checkbox" class="lab-check" data-id="cp1"> ผ่าน Checkpoint 1 แล้ว</label>
+          </div>
+          <p style="margin:0;">เปิด <strong>Table Editor</strong> ใน Supabase ตรวจว่า <code class="inline">Users</code> มี <code class="inline">admin</code> และ <code class="inline">staff</code> ส่วน <code class="inline">Products</code> เริ่มต้นด้วยสินค้า 2 รายการ · ยิง <code class="inline">GET /api/products</code> ได้ <code class="inline">200</code> · Login เป็น <code class="inline">staff</code> และ <code class="inline">POST /api/products</code> สร้างสินค้า <code class="inline">"USB-C Hub"</code> สำเร็จ หลังสร้างครั้งแรกจะเห็นสินค้า 3 รายการ</p>
+          <p><strong>ก่อนทำขั้น 2</strong> กด <code class="inline">Ctrl+C</code> ใน Terminal ที่รัน API แล้วรอจนพิมพ์คำสั่งได้อีกครั้ง เพื่อปล่อยไฟล์โปรแกรมและพอร์ต 5050</p>
+        </div>
+      </section>
+
+      <!-- STEP 2 -->
+      <section id="step2">
+        <h2 class="section-title">
+          <span class="step-pill">ขั้นที่ 2</span>
+          สร้าง <code class="inline">ProductAttachment</code>, Fluent API และ Migration 2
+          <span class="time-pill">13:35–14:00 (25 นาที)</span>
+        </h2>
+
+        <div class="card">
+          <h3>2.1 สร้างแบบจำลองไฟล์แนบ</h3>
+            <p>รูปทั้งสองใช้ชื่อ <code class="inline">qc.png</code> เหมือนกัน และคนอัปโหลดอาจเป็นคนละคนกับเจ้าของสินค้า ลองวาดเส้นเชื่อมสินค้าหนึ่งชิ้น ไฟล์หนึ่งรายการ และคนที่แนบไฟล์ แล้วระบุว่าเส้นใดขาดได้</p>
+            <div class="code-wrap" data-guide="model">
+              <div class="code-header">
+                <span>Models/ProductAttachment.cs · สร้างไฟล์ใหม่</span>
+                <button type="button" class="copy-btn" onclick="copyCode(this)">คัดลอกโครง</button>
+              </div>
+              <pre><code>namespace InventoryApi.Models;
+
+public class ProductAttachment
+{
+    public int Id { get; set; }
+
+    // TODO 2.1a  ProductId และ Product
+    // TODO 2.1b  UploadedByUserId และ UploadedByUser
+    public string OriginalName { get; set; } = string.Empty;
+    // TODO 2.1c  StorageKey และ ContentType
+    // TODO 2.1d  SizeBytes และ CreatedAtUtc
+}</code></pre>
+            </div>
+            <p>กำหนดรหัสเป็น <code class="inline">int</code> ไฟล์แนบต้องมีสินค้าเสมอ แต่เก็บประวัติไว้ได้เมื่อไม่มีบัญชีผู้แนบแล้ว ใช้ <code class="inline">string</code> กับข้อมูลข้อความทั้งสามค่า ใช้ <code class="inline">long</code> เก็บขนาดจริงเป็นไบต์ และ <code class="inline">DateTime</code> เก็บเวลาสร้างใน UTC</p>
+            <p>เพิ่ม navigation แบบคอลเลกชันชื่อ <code class="inline">Attachments</code> ในคลาส <code class="inline">Product</code> และ <code class="inline">UploadedAttachments</code> ในคลาส <code class="inline">AppUser</code> ให้แต่ละคอลเลกชันเริ่มว่าง ระวังใน <code class="inline">Product.cs</code> มี record ต่อท้ายคลาส</p>
+            <details class="hint guide-hint">
+              <summary>คำใบ้ · ดูแบบที่ Starter มีอยู่แล้ว</summary>
+              <p>เปิด <code class="inline">Models/Product.cs</code> ดูคู่รหัสกับ navigation ของผู้สร้าง แล้วเทียบกับ <code class="inline">Products</code> ใน <code class="inline">AppUser.cs</code> หากบัญชีผู้แนบถูกลบ ฝั่งใดต้องยอมรับค่า null ทั้งรหัสและ navigation?</p>
+            </details>
+        </div>
+
+        <article class="problem-card" id="prob1">
+          <div class="problem-head">
+            <div class="problem-title-group">
+              <span class="badge badge-easy">ลายเซ็น 1</span>
+              <h3 class="problem-title">ตั้ง Fluent API ใน <code class="inline">AppDbContext</code> และกันลบสินค้าที่มีไฟล์ (<code class="inline">409 Conflict</code>)</h3>
+            </div>
+            <label class="check-item"><input type="checkbox" class="lab-check" data-id="c1"> ทำ ลายเซ็น 1 แล้ว</label>
+          </div>
+          <div class="problem-body">
+            <p>ทำให้ฐานข้อมูลป้องกันคีย์ซ้ำ และให้ API อธิบายได้ว่าทำไมสินค้าที่มีไฟล์แนบจึงลบไม่ได้ ลองแยกว่าข้อใดเป็นหน้าที่ของฐานข้อมูล และข้อใดผู้เรียก API ต้องรู้</p>
+            <p>ใน <code class="inline">AppDbContext</code> ประกาศ DbSet ชื่อ <code class="inline">ProductAttachments</code> ข้าง <code class="inline">Products</code> แล้วเพิ่มโครงด้านล่างภายใน <code class="inline">OnModelCreating</code> หลังจบบล็อกของ Product</p>
+            <div class="code-wrap" data-guide="ef">
+              <div class="code-header">
+                <span>Data/AppDbContext.cs · เพิ่มใน OnModelCreating</span>
+                <button type="button" class="copy-btn" onclick="copyCode(this)">คัดลอกโครง</button>
+              </div>
+              <pre><code>modelBuilder.Entity&lt;ProductAttachment&gt;(entity =&gt;
+{
+    // TODO 1A  กำหนดข้อจำกัดของข้อความทั้งหมด
+    // entity.Property(a =&gt; a.____).____;
+    // TODO 1B  เลือกคอลัมน์สำหรับ unique index
+    // TODO 1C  ผูกกับสินค้าและกำหนดผลเมื่อลบสินค้า
+    // entity.HasOne(a =&gt; a.____).WithMany(p =&gt; p.____).____;
+    // TODO 1D  ผูกกับบัญชีผู้แนบและกำหนดผลเมื่อลบบัญชี
+});</code></pre>
+            </div>
+            <p>กำหนด <code class="inline">OriginalName</code> ยาวไม่เกิน 255 ตัว ส่วน <code class="inline">StorageKey</code> และ <code class="inline">ContentType</code> ยาวไม่เกิน 100 ตัว ทั้งสามคอลัมน์ห้ามเป็น null ชื่อเดิมซ้ำได้ แต่คีย์ที่ใช้เปิดไฟล์ต้องไม่ซ้ำทั้งตาราง</p>
+            <p>ที่ TODO ใน <code class="inline">ProductsController.Delete</code> หลังตรวจสิทธิ์ ให้หยุดการลบและส่ง <code class="inline">409 Conflict</code> เมื่อสินค้านั้นมีไฟล์แนบ คงพฤติกรรมเดิมของสินค้าที่ไม่มีไฟล์ไว้</p>
+            <div class="code-wrap" data-guide="delete">
+              <div class="code-header">
+                <span>Controllers/ProductsController.cs · ตรง TODO ใน Delete</span>
+                <button type="button" class="copy-btn" onclick="copyCode(this)">คัดลอกโครง</button>
+              </div>
+              <pre><code>// TODO 1E  ตรวจเฉพาะไฟล์แนบของสินค้าที่ผู้ใช้กำลังลบ
+// TODO 1F  เติมเงื่อนไขและผลลัพธ์ แล้วนำเครื่องหมาย // ออกจากโค้ด
+// if (____)
+// {
+//     return ____;
+// }
+// เก็บบรรทัดลบและบันทึกเดิมที่อยู่ถัดจาก TODO ไว้</code></pre>
+            </div>
+            <details class="hint guide-hint">
+              <summary>คำใบ้ 1 · ใช้ตัวอย่างที่ไหนใน Starter</summary>
+              <p>ดูการจำกัดความยาวและดัชนีของ <code class="inline">Username</code> จากนั้นดูว่า Product เชื่อมกับ AppUser ด้วยสมาชิกฝั่งใดบ้าง ในความสัมพันธ์ใหม่ ลองจับคู่ navigation ทั้งสองด้านกับ foreign key ทีละเส้น</p>
+            </details>
+            <details class="hint guide-hint">
+              <summary>คำใบ้ 2 · ผลของการลบควรต่างกันอย่างไร</summary>
+              <p>ลองเทียบความหมายของ <code class="inline">Restrict</code>, <code class="inline">SetNull</code> และ <code class="inline">Cascade</code> กับข้อกำหนดสองข้อ คือห้ามลบสินค้าที่มีรูป และยังต้องเปิดรูปได้แม้บัญชีผู้แนบถูกลบ ส่วนการตรวจใน Delete ต้องรู้จำนวนทุกรูปหรือรู้แค่ว่ามีสักรูปก็พอ?</p>
+            </details>
+            <p class="guide-test"><strong>ลองตรวจก่อนทำต่อ</strong> เช็กว่าเติมฟิลด์ครบและ build ผ่านก่อนสร้าง migration จากนั้นเปิดไฟล์ migration ตรวจชื่อคอลัมน์ ดัชนี และพฤติกรรมการลบของ FK ทั้งสองเส้นก่อนอัปเดตฐาน ในขั้น 5 ดูผลคำขอ 4.9 เพื่อยืนยัน 409</p>
+            <p>ใน Starter รันบรรทัดแรกเพื่อสร้าง migration ที่สอง ตรวจไฟล์ที่ได้ก่อนรันบรรทัดถัดไปกับฐานเดิม หากมี migration นี้อยู่แล้ว ให้ข้ามบรรทัดแรก</p>
+            <div class="code-wrap">
+              <div class="code-header">
+                <span>Terminal — เพิ่มตารางไฟล์แนบ</span>
+                <button class="copy-btn" onclick="copyCode(this)">คัดลอก</button>
+              </div>
+              <pre><code>dotnet ef migrations add AddProductAttachments
+dotnet ef database update
+dotnet build</code></pre>
+            </div>
+          </div>
+        </article>
+
+        <div class="checkpoint">
+          <div class="checkpoint-head">
+            <h4 class="checkpoint-title">Checkpoint 2 · ตาราง <code class="inline">ProductAttachments</code> พร้อมบน Supabase</h4>
+            <label class="check-item"><input type="checkbox" class="lab-check" data-id="cp2"> ผ่าน Checkpoint 2 แล้ว</label>
+          </div>
+          <p style="margin:0;"><code class="inline">dotnet build</code> ได้ <code class="inline">0 warnings / 0 errors</code> และใน Supabase Table Editor เห็นตาราง <code class="inline">ProductAttachments</code> พร้อมคอลัมน์ <code class="inline">ProductId</code>, <code class="inline">UploadedByUserId</code>, <code class="inline">StorageKey</code> ครบถ้วน</p>
+        </div>
+      </section>
+
+      <!-- STEP 3 -->
+      <section id="step3">
+        <h2 class="section-title">
+          <span class="step-pill">ขั้นที่ 3</span>
+          Service Layer, <code class="inline">IFileStorage</code> และ Upload Endpoint
+          <span class="time-pill">14:00–14:40 (40 นาที)</span>
+        </h2>
+
+        <div class="card">
+          <h3>3.1 เตรียมชนิดข้อมูลและโครงของ <code class="inline">IFileStorage</code>, <code class="inline">LocalFileStorage</code> และ <code class="inline">AttachmentDtos</code></h3>
+            <p>สร้างโฟลเดอร์ <code class="inline">Storage/</code> และเตรียมไฟล์ตามลำดับด้านล่าง คัดลอก <code class="inline">IFileStorage</code> และชนิดข้อมูลใน <code class="inline">AttachmentDtos.cs</code> ได้ทั้งบล็อกเพื่อให้ทีมใช้ชื่อเดียวกัน ส่วน <code class="inline">LocalFileStorage</code> ให้เติมการทำงานของสามเมธอดด้วยตัวเอง</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Storage/IFileStorage.cs</span>
+              <button class="copy-btn" onclick="copyCode(this)">คัดลอก</button>
+            </div>
+            <pre><code>namespace InventoryApi.Storage;
+
+public interface IFileStorage
+{
+    Task SaveAsync(string key, Stream data, CancellationToken cancellationToken = default);
+    Task&lt;Stream?&gt; OpenReadAsync(string key, CancellationToken cancellationToken = default);
+    Task DeleteIfExistsAsync(string key, CancellationToken cancellationToken = default);
+}</code></pre>
+          </div>
+            <p>ที่เก็บไฟล์ใช้ <code class="inline">../InventoryUploads</code> นอกโปรเจกต์ ให้ทุกเมธอดใช้ <code class="inline">GetSafeFullPath(key)</code> ที่เตรียมไว้ก่อนเข้าถึงดิสก์ ใช้คีย์จากระบบเท่านั้น ห้ามส่งพาธจากชื่อไฟล์ของผู้ใช้เข้าไปโดยตรง</p>
+            <div class="code-wrap" data-guide="store">
+              <div class="code-header">
+                <span>Storage/LocalFileStorage.cs · เติม S1–S3</span>
+                <button type="button" class="copy-btn" onclick="copyCode(this)">คัดลอกโครง</button>
+              </div>
+              <pre><code>namespace InventoryApi.Storage;
+
+public sealed class LocalFileStorage(
+    IConfiguration configuration, IHostEnvironment environment) : IFileStorage
+{
+    private readonly string _rootPath = ResolveRootPath(configuration, environment);
+
+    public Task SaveAsync(string key, Stream data,
+        CancellationToken cancellationToken = default)
+    {
+        // TODO S1  เตรียมโฟลเดอร์และเขียนข้อมูลโดยไม่ทับไฟล์ที่มีอยู่
+        throw new NotImplementedException("S1");
+    }
+
+    public Task&lt;Stream?&gt; OpenReadAsync(string key,
+        CancellationToken cancellationToken = default)
+    {
+        // TODO S2  ถ้ามีไฟล์ ให้ผู้เรียกได้รับ stream ที่ยังอ่านได้
+        throw new NotImplementedException("S2");
+    }
+
+    public Task DeleteIfExistsAsync(string key,
+        CancellationToken cancellationToken = default)
+    {
+        // TODO S3  ทำให้การเรียกลบซ้ำด้วยคีย์เดิมปลอดภัย
+        throw new NotImplementedException("S3");
+    }
+
+    // ตัวช่วยตรวจขอบเขตโฟลเดอร์ ใช้กับทุกเมธอดด้านบน
+    private string GetSafeFullPath(string key)
+    {
+        var safeKey = Path.GetFileName(key);
+        if (string.IsNullOrWhiteSpace(safeKey) || safeKey != key)
+            throw new ArgumentException("Invalid storage key.", nameof(key));
+
+        var combined = Path.GetFullPath(Path.Combine(_rootPath, safeKey));
+        var rootWithSep = _rootPath.EndsWith(Path.DirectorySeparatorChar)
+            ? _rootPath : _rootPath + Path.DirectorySeparatorChar;
+        if (!combined.StartsWith(rootWithSep, StringComparison.Ordinal))
+            throw new ArgumentException("Storage key escaped the root directory.", nameof(key));
+        return combined;
+    }
+
+    private static string ResolveRootPath(IConfiguration configuration, IHostEnvironment environment)
+    {
+        var raw = configuration["FileStorage:RootPath"];
+        var target = string.IsNullOrWhiteSpace(raw) ? "../InventoryUploads" : raw;
+        return Path.IsPathRooted(target)
+            ? Path.GetFullPath(target)
+            : Path.GetFullPath(Path.Combine(environment.ContentRootPath, target));
+    }
+}</code></pre>
+            </div>
+            <details class="hint guide-hint">
+              <summary>คำใบ้ S1–S3 · ใครใช้ stream ต่อ</summary>
+              <p>เปรียบเทียบ <code class="inline">FileMode.Create</code> กับ <code class="inline">FileMode.CreateNew</code> เมื่อมีชื่อซ้ำ พิจารณาว่าตอนไหนต้องปิดไฟล์ที่ใช้เขียน และใครจะอ่านผลจาก OpenReadAsync ต่อ หากเปิดไม่พบไฟล์ ให้ดูชนิดผลลัพธ์ที่ interface ยอมรับ</p>
+            </details>
+            <p>เพิ่มไฟล์ด้านล่างใน <code class="inline">Models/</code> สังเกตว่า DTO ขาออกเปิดเผยข้อมูลใด และข้อมูลใดมีเฉพาะใน Entity</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>Models/AttachmentDtos.cs</span>
+              <button class="copy-btn" onclick="copyCode(this)">คัดลอก</button>
+            </div>
+            <pre><code>namespace InventoryApi.Models;
+
+public sealed record AttachmentActor(int UserId, bool IsAdmin);
+public sealed record AttachmentUploadInput(string FileName, long Length, Stream Content);
+public sealed record AttachmentResponse(
+    int Id, int ProductId, int? UploadedByUserId,
+    string OriginalName, string ContentType, long SizeBytes, DateTime CreatedAtUtc);
+public sealed record AttachmentDownload(Stream Content, string ContentType, string FileName);
+
+public enum AttachmentServiceStatus
+{
+    Success, ProductNotFound, AttachmentNotFound, Forbidden, InvalidFile, StorageMissing
+}
+
+public sealed record AttachmentOperationResult&lt;T&gt;(
+    AttachmentServiceStatus Status, T? Value = default, string? ErrorMessage = null)
+{
+    public static AttachmentOperationResult&lt;T&gt; Ok(T value) =&gt; new(AttachmentServiceStatus.Success, value);
+    public static AttachmentOperationResult&lt;T&gt; Fail(AttachmentServiceStatus status, string? msg = null) =&gt; new(status, default, msg);
+}</code></pre>
+          </div>
+        </div>
+
+        <article class="problem-card" id="prob2">
+          <div class="problem-head">
+            <div class="problem-title-group">
+              <span class="badge badge-med">ลายเซ็น 2</span>
+              <h3 class="problem-title">เขียน <code class="inline">Services/AttachmentService.cs</code> — <code class="inline">AttachAsync</code></h3>
+            </div>
+            <label class="check-item"><input type="checkbox" class="lab-check" data-id="c2"> ทำ ลายเซ็น 2 แล้ว</label>
+          </div>
+          <div class="problem-body">
+            <p>เขียนส่วนที่รับไฟล์จาก Controller แล้วตัดสินว่าจะจัดเก็บหรือปฏิเสธ ใช้ <code class="inline">AppDbContext</code> และ <code class="inline">IFileStorage</code> ที่รับผ่าน constructor ให้ Service ทำงานได้โดยไม่ต้องรู้จัก <code class="inline">IFormFile</code>, <code class="inline">HttpContext</code> หรือ HTTP status code</p>
+            <ul>
+              <li>อัปโหลดได้เฉพาะเจ้าของสินค้าหรือ Admin แยกกรณีไม่มีสินค้าออกจากกรณีไม่มีสิทธิ์</li>
+              <li>ใช้เฉพาะชื่อไฟล์ที่ตัดส่วนพาธออกแล้ว ชื่อต้องไม่ว่าง ยาวไม่เกิน 255 ตัวและลงท้ายด้วย <code class="inline">.png</code> รับขนาดตั้งแต่ 1 ถึง 2,097,152 ไบต์ ตรวจลายเซ็น PNG แปดไบต์แรก <code class="inline">89 50 4E 47 0D 0A 1A 0A</code> แม้ผู้ส่งระบุว่าเป็นรูปภาพ</li>
+              <li>ไฟล์ชื่อซ้ำต้องอยู่ร่วมกันได้ ผู้แนบและเวลาต้องตรงกับเหตุการณ์จริง รูปที่เปิดกลับมาต้องมีไบต์ครบตั้งแต่ต้น กรณีปฏิเสธต้องไม่เพิ่มทั้งไฟล์และแถว</li>
+              <li>ถ้าเขียนไฟล์สำเร็จแล้วบันทึกฐานข้อมูลไม่สำเร็จ ให้จัดการไฟล์ของคำขอนี้โดยไม่กระทบรูปเดิม และให้ผู้เรียกทราบว่าการทำงานล้มเหลว</li>
+            </ul>
+            <div class="code-wrap" data-guide="service">
+              <div class="code-header">
+                <span>Services/AttachmentService.cs · โครงคลาสสำหรับขั้น 3</span>
+                <button type="button" class="copy-btn" onclick="copyCode(this)">คัดลอกโครง</button>
+              </div>
+              <pre><code>using InventoryApi.Data;
+using InventoryApi.Models;
+using InventoryApi.Storage;
+using Microsoft.EntityFrameworkCore;
+
+namespace InventoryApi.Services;
+
+public sealed class AttachmentService
+{
+    private readonly AppDbContext _context;
+    private readonly IFileStorage _storage;
+
+    public AttachmentService(AppDbContext context, IFileStorage fileStorage)
+    {
+        _context = context;
+        _storage = fileStorage;
+    }
+
+    public Task&lt;AttachmentOperationResult&lt;AttachmentResponse&gt;&gt; AttachAsync(
+        int productId, AttachmentActor actor, AttachmentUploadInput input,
+        CancellationToken ct = default)
+    {
+        // TODO 2A  สินค้ามีอยู่หรือไม่ ผู้ร้องขอมีสิทธิ์หรือไม่
+        // TODO 2B  ชื่อ ขนาด และเนื้อหา ผ่านข้อกำหนดครบหรือยัง
+        // TODO 2C  ออกแบบคีย์และข้อมูลที่จะเขียนลงสองตำแหน่ง
+        // TODO 2D  จัดการผลสำเร็จและกรณีที่เขียนได้เพียงตำแหน่งเดียว
+        throw new NotImplementedException("2");
+    }
+
+    // ขั้น 4 เพิ่ม OpenAsync ภายในคลาสตรงนี้
+}</code></pre>
+            </div>
+            <details class="hint guide-hint">
+              <summary>คำใบ้ 1 · ใครมีสิทธิ์แนบ</summary>
+              <p>เทียบกรณี Staff แนบให้สินค้าของตัวเอง กับ Admin แนบให้สินค้าเดียวกัน ในสองครั้งนี้ค่าใดมาจาก Product และค่าใดมาจาก actor? สำรวจสถานะใน <code class="inline">AttachmentServiceStatus</code> ก่อนเลือกผลลัพธ์</p>
+            </details>
+            <details class="hint guide-hint">
+              <summary>คำใบ้ 2 · ไฟล์ผ่านการตรวจแต่เปิดไม่ได้</summary>
+              <p>ลองนึกว่าอ่านไฟล์ขนาด 6 ไบต์ และอีกไฟล์ที่อ่านได้ครั้งละ 4 ไบต์ จะรู้ได้อย่างไรว่าอ่านลายเซ็นครบแล้ว? ดู <code class="inline">ReadAsync</code>, <code class="inline">CanSeek</code> และตำแหน่งของ stream ตอนส่งต่อให้ Storage</p>
+            </details>
+            <details class="hint guide-hint">
+              <summary>คำใบ้ 3 · ถ้าฐานข้อมูลปฏิเสธการบันทึก</summary>
+              <p>ลองวาดสองช่องคือดิสก์กับตาราง แล้วหยุดโปรแกรมในใจหลังแต่ละการเขียน จุดใดมีข้อมูลเพียงฝั่งเดียว? จะระบุไฟล์ที่เพิ่งสร้างด้วยอะไรหากมีสามไฟล์ชื่อเดียวกัน? พิจารณาเมธอดที่ interface มีให้</p>
+            </details>
+            <p class="guide-test"><strong>ลองตรวจก่อนทำต่อ</strong> ลองไล่เส้นทางของ <code class="inline">fake.png</code>, <code class="inline">exact-2mib.png</code> และ <code class="inline">over-2mib.png</code> ทีละไฟล์ ตรงไหนควรหยุดก่อนเขียนข้อมูล? ตรวจด้วย <code class="inline">dotnet build</code> แล้วจึงต่อ Controller เพื่อลองกับไฟล์จริง</p>
+          </div>
+        </article>
+
+        <article class="problem-card" id="prob3">
+          <div class="problem-head">
+            <div class="problem-title-group">
+              <span class="badge badge-easy">ลายเซ็น 3</span>
+              <h3 class="problem-title">สร้าง <code class="inline">AttachmentsController.Upload</code> และลงทะเบียน DI</h3>
+            </div>
+            <label class="check-item"><input type="checkbox" class="lab-check" data-id="c3"> ทำ ลายเซ็น 3 แล้ว</label>
+          </div>
+          <div class="problem-body">
+            <div class="endpoint-bar">
+              <span class="method method-post">POST</span>
+              <span>/api/products/{productId:int}/attachments</span>
+              <span class="badge badge-policy">ManageInventory</span>
+            </div>
+            <p>สร้าง Controller สำหรับรับ <code class="inline">multipart/form-data</code> ที่มีช่องชื่อ <code class="inline">file</code> อ่านตัวผู้ใช้จาก JWT ที่ตรวจแล้ว และเรียก Service ผ่าน DI ให้ Controller รับผิดชอบการแปลงข้อมูลเข้าและผลลัพธ์ HTTP</p>
+            <p>ใน <code class="inline">Program.cs</code> เพิ่ม namespace ของ Storage ที่ต้นไฟล์ แล้วเติมการลงทะเบียนแบบ Scoped ตรง TODO ขั้น 3 ก่อน <code class="inline">builder.Build()</code> พิจารณาว่าคลาสใดถูกขอผ่าน interface และคลาสใดถูกขอด้วยชื่อคลาส</p>
+            <div class="code-wrap" data-guide="di">
+              <div class="code-header">
+                <span>Program.cs · ตรง TODO ขั้น 3</span>
+                <button type="button" class="copy-btn" onclick="copyCode(this)">คัดลอกโครง</button>
+              </div>
+              <pre><code>// TODO 3A  ลงทะเบียนตัวจัดเก็บไฟล์ในเครื่องสำหรับ IFileStorage
+// builder.Services.____&lt;____, ____&gt;();
+// TODO 3B  ให้ DI สร้าง AttachmentService ได้ภายใน request
+// builder.Services.____&lt;____&gt;();</code></pre>
+            </div>
+            <p>วางโครงทั้งคลาสในไฟล์ใหม่ ระหว่างทำขั้น 3 ให้เก็บเมธอด Download ชั่วคราวไว้เพื่อให้เส้นทางใน <code class="inline">Location</code> มีอยู่จริง เมื่อจบขั้นนี้การเรียก GET จะยังได้ <code class="inline">501</code> จนกว่าจะทำ ลายเซ็น 4</p>
+            <div class="code-wrap" data-guide="controller">
+              <div class="code-header">
+                <span>Controllers/AttachmentsController.cs · โครงคลาสสำหรับขั้น 3</span>
+                <button type="button" class="copy-btn" onclick="copyCode(this)">คัดลอกโครง</button>
+              </div>
+              <pre><code>using System.Security.Claims;
+using InventoryApi.Models;
+using InventoryApi.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace InventoryApi.Controllers;
+
+[ApiController]
+[Route("api/products/{productId:int}/attachments")]
+[Authorize(Policy = "ManageInventory")]
+public sealed class AttachmentsController : ControllerBase
+{
+    private readonly AttachmentService _service;
+
+    public AttachmentsController(AttachmentService service)
+    {
+        _service = service;
+    }
+
+    [HttpPost]
+    public Task&lt;ActionResult&lt;AttachmentResponse&gt;&gt; Upload(
+        int productId, [FromForm] IFormFile? file, CancellationToken ct)
+    {
+        // TODO 3C  ตรวจผู้ใช้และกรณีที่ไม่มีฟิลด์ file
+        // TODO 3D  เตรียมข้อมูลให้ Service และกำหนดอายุของ stream ขาเข้า
+        // TODO 3E  แปลงผลจาก Service ให้เป็น HTTP และสร้าง Location เมื่อสำเร็จ
+        throw new NotImplementedException("3C–3E");
+    }
+
+    private AttachmentActor? GetCurrentActor()
+    {
+        // TODO 3F  อ่านรหัสผู้ใช้และบทบาทจากข้อมูลที่ยืนยันแล้ว
+        throw new NotImplementedException("3F");
+    }
+
+    [HttpGet("{attachmentId:int}")]
+    public IActionResult Download(int productId, int attachmentId)
+        =&gt; StatusCode(501); // ใช้ชั่วคราวจนถึง ลายเซ็น 4 เท่านั้น
+}</code></pre>
+            </div>
+            <details class="hint guide-hint">
+              <summary>คำใบ้ 1 · จับคู่ dependency</summary>
+              <p>ดูตัวอย่างการลงทะเบียน <code class="inline">JwtTokenService</code> ใน Starter จากนั้นไล่ constructor ของ Controller, Service และ Storage ว่าแต่ละตัวขอชนิดใดจาก DI ถ้าเพิ่มขีดจำกัดขนาด request ต้องเผื่อส่วนหัวของ multipart ด้วย</p>
+            </details>
+            <details class="hint guide-hint">
+              <summary>คำใบ้ 2 · รับตัวตนและไฟล์จากที่ใด</summary>
+              <p>เปิด <code class="inline">ProductsController.cs</code> แล้วดูว่า Starter ใช้ claim ใดระบุผู้ใช้ ใครเป็นคนกำหนดบทบาท? ลองเทียบข้อมูลที่ได้จาก <code class="inline">IFormFile</code> กับสิ่งที่ <code class="inline">AttachmentUploadInput</code> ต้องการ</p>
+            </details>
+            <details class="hint guide-hint">
+              <summary>คำใบ้ 3 · สร้างลิงก์กลับมายังไฟล์</summary>
+              <p>ดูตัวอย่างการสร้างสินค้าใน Starter เปรียบเทียบเส้นทางของสินค้าหนึ่งชิ้นกับเส้นทางของรูปหนึ่งใบ ลิงก์ไปยัง Download ต้องมีชื่อพารามิเตอร์ใดบ้าง และรหัสใดเพิ่งทราบหลังบันทึก?</p>
+            </details>
+            <p class="guide-test"><strong>ลองตรวจก่อนทำต่อ</strong> ตรวจว่าตอบ 201 พร้อม Location ที่มีรหัสครบและ Body ไม่มี StorageKey ถ้าไม่มี Token ให้ได้ 401 ถ้าไม่มีสิทธิ์ให้ได้ 403 ถ้าไม่พบสินค้าให้ได้ 404 และถ้าไฟล์ผิดเงื่อนไขให้ได้ 400 จากนั้นเก็บหลักฐานตามข้อ 3.2</p>
+          </div>
+        </article>
+
+        <div class="card">
+          <h3>3.2 อัปโหลดครั้งแรกและเก็บภาพก่อน–หลัง</h3>
+          <p>บันทึกไฟล์แล้วรัน <code class="inline">dotnet build</code> และ <code class="inline">dotnet run --urls http://localhost:5050</code> ใน Starter จากนั้นทดสอบใน Postman Desktop</p>
+          <ol>
+            <li>ส่ง <code class="inline">POST http://localhost:5050/api/products/{productId}/attachments</code> แทน <code class="inline">{productId}</code> ทั้งชุดด้วยเลขฮับจากขั้น 1 เลือก Bearer Token ของ Staff</li>
+            <li>เลือก <strong>Body → form-data</strong> เพิ่ม Key ชื่อ <code class="inline">file</code> เปลี่ยนชนิดจาก <strong>Text</strong> เป็น <strong>File</strong> เลือก <code class="inline">hub/qc.png</code> ให้ Postman สร้าง Content-Type และ boundary เอง ลบ Content-Type แบบ JSON ที่อาจค้างอยู่</li>
+            <li>กด Send จด <code class="inline">id</code> ใน JSON เป็นรหัสไฟล์แนบ และเก็บ URL ใน <strong>Headers → Location</strong> สำหรับขั้น 4 ทำซ้ำด้วยรหัสคีย์บอร์ด, Token ของ Admin และ <code class="inline">keyboard/qc.png</code></li>
+            <li><strong>เก็บภาพก่อนปฏิเสธ</strong> เปิด Table Editor → public → <code class="inline">ProductAttachments</code> กด <strong>Refresh table data</strong> แล้วเลื่อนตารางไปทางขวาจนเห็น <code class="inline">StorageKey</code> เทียบกับชื่อไฟล์ใน <code class="inline">InventoryUploads</code> ที่อยู่ข้างโฟลเดอร์ Starter ทั้งสองรูปมี <code class="inline">OriginalName</code> เดียวกัน แต่คีย์ต่างกัน</li>
+            <li>กลับมาใช้ Staff กับรหัสฮับ ลองส่ง <code class="inline">empty.png</code>, <code class="inline">fake.png</code> และ <code class="inline">over-2mib.png</code> ทีละไฟล์ ควรได้ <code class="inline">400</code> จากนั้นใช้ Staff ส่ง <code class="inline">hub/qc.png</code> ให้คีย์บอร์ดของ Admin ควรได้ <code class="inline">403</code> รีเฟรชทั้งตารางและโฟลเดอร์แล้วเก็บภาพหลังปฏิเสธ <strong>ก่อน</strong> เพิ่มภาพตรวจซ้ำ</li>
+          </ol>
+        </div>
+
+        <div class="checkpoint">
+          <div class="checkpoint-head">
+            <h4 class="checkpoint-title">Checkpoint 3 · อัปโหลดชื่อซ้ำได้ 2 คีย์ และปฏิเสธไฟล์ผิดไม่เพิ่มไฟล์/แถว</h4>
+            <label class="check-item"><input type="checkbox" class="lab-check" data-id="cp3"> ผ่าน Checkpoint 3 แล้ว</label>
+          </div>
+          <p style="margin:0;">ทั้งสองคำขอได้ <code class="inline">201</code> พร้อม <code class="inline">Location</code> เมื่อเริ่มจากฐานว่างจะมี 2 แถวและ 2 ไฟล์ คีย์และจำนวนต้องคงเดิมหลัง <code class="inline">400</code> และ <code class="inline">403</code> ถ้าทำซ้ำ ให้เทียบกับจำนวนก่อนส่งไฟล์ผิดในรอบนั้น แล้วกด <code class="inline">Ctrl+C</code> หยุด API ก่อนแก้โค้ดขั้น 4</p>
+        </div>
+      </section>
+
+      
+
+      <!-- STEP 4 -->
+      <section id="step4">
+        <h2 class="section-title">
+          <span class="step-pill">ขั้นที่ 4</span>
+          Download Endpoint, Cross-Product Check และ Restart Persistence
+          <span class="time-pill">14:50–15:15 (25 นาที)</span>
+        </h2>
+
+        <article class="problem-card" id="prob4">
+          <div class="problem-head">
+            <div class="problem-title-group">
+              <span class="badge badge-med">ลายเซ็น 4</span>
+              <h3 class="problem-title">เขียน <code class="inline">AttachmentService.OpenAsync</code> และ <code class="inline">AttachmentsController.Download</code></h3>
+            </div>
+            <label class="check-item"><input type="checkbox" class="lab-check" data-id="c4"> ทำ ลายเซ็น 4 แล้ว</label>
+          </div>
+          <div class="problem-body">
+            <div class="endpoint-bar">
+              <span class="method method-get">GET</span>
+              <span>/api/products/{productId:int}/attachments/{attachmentId:int}</span>
+              <span class="badge badge-policy">ManageInventory</span>
+            </div>
+            <p>ทำให้ URL ที่ได้จาก Location เปิดภาพเดิมได้เมื่อมีสิทธิ์ ลองพิจารณากรณีที่ Admin แนบรูปให้สินค้าของ Staff แล้ว Staff ขอรูปนั้นกลับมา ผู้ขอควรมีสิทธิ์จากความสัมพันธ์ใด?</p>
+            <p>เพิ่มเมธอดนี้ก่อนปีกกาปิดคลาส <code class="inline">AttachmentService</code> ที่สร้างไว้ในขั้น 3 ใช้ชนิดข้อมูล <code class="inline">AttachmentDownload</code> สำหรับผลสำเร็จ</p>
+            <div class="code-wrap" data-guide="open">
+              <div class="code-header">
+                <span>Services/AttachmentService.cs · เพิ่มเฉพาะเมธอดนี้</span>
+                <button type="button" class="copy-btn" onclick="copyCode(this)">คัดลอกโครง</button>
+              </div>
+              <pre><code>public Task&lt;AttachmentOperationResult&lt;AttachmentDownload&gt;&gt; OpenAsync(
+    int productId, int attachmentId, AttachmentActor actor,
+    CancellationToken ct = default)
+{
+    // TODO 4A  ตัดสินสิทธิ์ตามสินค้าที่ระบุใน URL
+    // TODO 4B  ตรวจว่าไฟล์ที่ขอเป็นของสินค้านี้จริง
+    // TODO 4C  แยกกรณีไม่มีข้อมูลในฐานออกจากกรณีเปิดไฟล์จริงไม่ได้
+    // TODO 4D  เตรียมข้อมูลที่ Controller ต้องใช้ส่งรูป
+    throw new NotImplementedException("4A–4D");
+}</code></pre>
+            </div>
+            <p>ใน <code class="inline">AttachmentsController</code> เลือกตั้งแต่บรรทัด <code class="inline">[HttpGet]</code> ของ Download ชั่วคราวจนถึงบรรทัดที่คืน 501 แล้วแทนด้วยโครงนี้ทั้งบล็อก ต้องเหลือเส้นทาง GET เดียวและเก็บ <code class="inline">GetCurrentActor()</code> ไว้</p>
+            <div class="code-wrap" data-guide="download">
+              <div class="code-header">
+                <span>Controllers/AttachmentsController.cs · แทน Download เดิม</span>
+                <button type="button" class="copy-btn" onclick="copyCode(this)">คัดลอกโครง</button>
+              </div>
+              <pre><code>[HttpGet("{attachmentId:int}")]
+public Task&lt;IActionResult&gt; Download(
+    int productId, int attachmentId, CancellationToken ct)
+{
+    // TODO 4E  ส่งข้อมูลผู้ขอและรหัสจากเส้นทางให้ Service
+    // TODO 4F  แปลผลลัพธ์ที่ไม่สำเร็จเป็น HTTP ตามกติกา
+    // TODO 4G  ส่งเนื้อหาไฟล์พร้อมชนิดและชื่อที่ใช้ดาวน์โหลด
+    throw new NotImplementedException("4E–4G");
+}</code></pre>
+            </div>
+            <details class="hint guide-hint">
+              <summary>คำใบ้ 1 · สองรหัสใน URL บอกอะไร</summary>
+              <p>สมมติว่ารูปเลข 12 เป็นของสินค้าหมายเลข 3 แต่ผู้ใช้ขอรูปเลข 12 ผ่านสินค้าเลข 8 ถ้าค้นด้วยรหัสรูปอย่างเดียวจะเกิดอะไรขึ้น? เมื่อเปลี่ยนผู้ขอเป็น Admin ข้อมูลในแถวเปลี่ยนหรือไม่?</p>
+            </details>
+            <details class="hint guide-hint">
+              <summary>คำใบ้ 2 · มีแถวแต่ไม่พบภาพ</summary>
+              <p>ไล่ผลที่ได้จากฐานข้อมูลกับผลที่ได้จาก Storage แยกกัน เลือกสถานะใน <code class="inline">AttachmentServiceStatus</code> ที่อธิบายเหตุการณ์ได้ตรงที่สุด แล้วเทียบ HTTP กับตารางกติกาด้านบน</p>
+            </details>
+            <details class="hint guide-hint">
+              <summary>คำใบ้ 3 · ใครอ่านไบต์คนสุดท้าย</summary>
+              <p>เมื่อ Method คืนผลไปแล้ว ใครยังต้องอ่าน stream เพื่อส่งภาพให้ client? ดูชนิดผลลัพธ์ใน <code class="inline">ControllerBase</code> ที่รับ stream, MIME type และชื่อไฟล์ แล้วพิจารณาอายุของ stream</p>
+            </details>
+            <p class="guide-test"><strong>ลองตรวจก่อนทำต่อ</strong> ค้นหา <code class="inline">NotImplementedException</code> และ <code class="inline">501</code> ที่ค้างในไฟล์ที่แก้ ตรวจว่าทุก TODO มีการทำงานจริง จากนั้นใช้ URL ที่บันทึกไว้ทดสอบทั้งรูปเดิมและคู่รหัสที่ไม่สัมพันธ์กัน</p>
+          </div>
+        </article>
+
+        <div class="card">
+          <h3>4.1 ตรวจเจ้าของสินค้าและคู่รหัส</h3>
+          <p>บันทึกไฟล์ทั้งสอง รัน <code class="inline">dotnet build --no-incremental</code> แล้ว <code class="inline">dotnet run --urls http://localhost:5050</code> ใช้ <strong>GET</strong> กับ URL จาก <code class="inline">Location</code> ในขั้น 3 พร้อม Bearer Token ของเจ้าของแต่ละสินค้า ตรวจว่าได้ <code class="inline">200</code>, <code class="inline">Content-Type: image/png</code> และ <code class="inline">Content-Disposition: attachment</code> บันทึกภาพคนละโฟลเดอร์เพื่อป้องกันชื่อซ้ำตอนดาวน์โหลด</p>
+          <p>ใช้ Admin อัปโหลด <code class="inline">hub-recheck/qc.png</code> ให้รหัสฮับ แล้วให้ Staff เปิด URL ที่ได้ ลองอีกครั้งด้วย Admin ที่ <code class="inline">GET /api/products/{productId}/attachments/{attachmentId}</code> ใช้รหัสสินค้าฮับคู่กับรหัสไฟล์คีย์บอร์ด ต้องได้ <code class="inline">404</code> เพราะไม่มีคู่นี้ในตาราง</p>
+        </div>
+
+        <div class="checkpoint">
+          <div class="checkpoint-head">
+            <h4 class="checkpoint-title">Checkpoint 4 · ดาวน์โหลดภาพตรงใบ + Cross-Product 404 + รีสตาร์ต</h4>
+            <label class="check-item"><input type="checkbox" class="lab-check" data-id="cp4"> ผ่าน Checkpoint 4 แล้ว</label>
+          </div>
+          <p style="margin:0;">ดาวน์โหลดภาพฮับและคีย์บอร์ดได้ภาพตรงใบ (ไม่ทับกัน) · <code class="inline">admin</code> แนบ <code class="inline">hub-recheck/qc.png</code> ให้สินค้าของ <code class="inline">staff</code> แล้ว <code class="inline">staff</code> ดาวน์โหลดได้ <code class="inline">200</code> · <code class="inline">admin</code> ขอภาพคีย์บอร์ดภายใต้รหัสสินค้าฮับได้ <code class="inline">404</code> · กด <code class="inline">Ctrl+C</code> แล้ว <code class="inline">dotnet run</code> ใหม่ยังดาวน์โหลดภาพเดิมได้</p>
+        </div>
+      </section>
+
+      <!-- STEP 5 -->
+      <section id="step5">
+        <h2 class="section-title">
+          <span class="step-pill">ขั้นที่ 5</span>
+          ทดสอบด้วย Postman Auto-Judge และเก็บหลักฐาน 2 ตำแหน่ง
+          <span class="time-pill">15:15–15:45 (30 นาที)</span>
+        </h2>
+
+        <article class="problem-card" id="prob5">
+          <div class="problem-head">
+            <div class="problem-title-group">
+              <span class="badge badge-easy">ตรวจงาน</span>
+              <h3 class="problem-title">รัน <code class="inline">Lab03_Judge.postman_collection.json</code> (27 Requests / 47 Assertions)</h3>
+            </div>
+            <label class="check-item"><input type="checkbox" class="lab-check" data-id="c5"> ทำ ตรวจงาน แล้ว</label>
+          </div>
+          <div class="problem-body">
+            <p>ก่อนเปิด Runner ลองเลือกคำขอที่น่าจะถูกปฏิเสธ 1 ข้อ คาดการณ์ HTTP status และสิ่งที่จะเห็นในตารางกับดิสก์ หลังรันให้เทียบกับผลจริง ใช้เป็นแนวทางทบทวนก่อนเขียนคำอธิบายท้ายแล็บ</p>
+            <details class="hint guide-hint">
+              <summary>คำใบ้ · เริ่มหาสาเหตุจากข้อไหน</summary>
+              <p>ถ้ามีหลายข้อผิดพร้อมกัน ให้ดูคำขอแรกที่ผิดและข้อมูลที่คำขอถัดไปต้องใช้ แยกให้ได้ว่าไฟล์ส่งไม่ถึง API, API ตอบผิดเงื่อนไข หรือค่าจากรอบแรกไม่อยู่แล้ว</p>
+            </details>
+            <ol>
+              <li>ในแอป Postman Desktop เปิด <strong>Settings → General → <a href="https://learning.postman.com/latest-v-12/docs/getting-started/installation/settings/working-directory">Working directory</a></strong> จดค่าเดิมใน Location ไว้ก่อน กด <strong>Choose</strong> เลือก <code class="inline">Week3/Lab/TestFiles</code> ระดับที่เห็น <code class="inline">hub/</code> และ <code class="inline">empty.png</code> อยู่ด้วยกัน ตรวจว่า Location ลงท้ายด้วย TestFiles ไม่ต้องเปิด Read files outside working directory</li>
+              <li>ใน Workspace ส่วนตัว เปิด <strong>Import</strong> (รุ่น 12.41 ใช้ปุ่ม <strong>Use resources or import → files</strong> ข้างปุ่มสร้างรายการ) เลือกเฉพาะ <code class="inline">Lab03_Judge.postman_collection.json</code> ตรวจว่าเห็น <strong>Lab 03 Judge</strong> ที่มี 5 โฟลเดอร์ เลือก <strong>No Environment</strong> และตรวจว่า <code class="inline">baseUrl</code> ใน Collection ตรงกับ <code class="inline">http://localhost:5050</code> ค่าเชื่อมต่อ Supabase เก็บใน Starter ผ่าน User Secrets เท่านั้น</li>
+              <li>เปิด <strong>Collections → Lab 03 Judge → Run</strong> เลือก Run type เป็น <strong>Functional</strong> และ Run method เป็น <strong>Local</strong> ตั้ง <strong>Iterations = 1</strong> ปล่อย Iteration data เป็น None ตรวจว่าใน Settings มีเครื่องหมายถูกหน้า <a href="https://learning.postman.com/docs/tests-and-scripts/running-collections/intro-to-collection-runs/configure-collection-run">Keep variable values</a> เพื่อให้ค่าในเครื่องอยู่ต่อหลังรันจบ</li>
+              <li><strong>รอบแรก · Folders 1–4</strong> ใน <strong>Run order</strong> รุ่น 12.41 แสดงทีละคำขอ เริ่มจาก 27 of 27 selected เลื่อนไปล่างสุด เอาเครื่องหมายถูกออกเฉพาะ 5.1, 5.2 และ 5.3 ให้เหลือ <strong>24 of 27 selected</strong> รายการที่เลือกเริ่มที่ 1.1 และจบที่ 4.9 คงลำดับเดิมแล้วกด <strong>Start run</strong> ตรวจ <strong>All tests 41 · Passed 41</strong></li>
+              <li>เก็บผลรอบแรก แล้วเปิด Collection → Variables ดูว่า <code class="inline">staffProductId</code>, <code class="inline">adminProductId</code>, <code class="inline">hubAttachmentId</code>, <code class="inline">keyboardAttachmentId</code>, <code class="inline">hubByteLength</code>, <code class="inline">keyboardByteLength</code>, <code class="inline">staffToken</code> และ <code class="inline">adminToken</code> มีค่าในเครื่องครบ ห้ามเผยแพร่ Token</li>
+              <li>กด <code class="inline">Ctrl+C</code> หยุด API ใน Terminal แล้วรัน <code class="inline">dotnet run --urls http://localhost:5050</code> ขึ้นมาใหม่</li>
+              <li><strong>รอบหลังรีสตาร์ต · Folder 5</strong> เมื่อ API พร้อม ให้กด <strong>New Run</strong> จากหน้าผลเดิม หรือเปิด Run ที่ Collection เดิม หลีกเลี่ยง Rerun เพราะจะทำรอบแรกซ้ำ และอย่า Import ใหม่ กดช่องหัวตารางหน้าคอลัมน์ # จนขึ้น <strong>0 of 27 selected</strong> (ถ้ากดครั้งแรกแล้วขึ้น 27 ให้กดอีกครั้ง) เลือกเฉพาะ 5.1, 5.2 และ 5.3 ให้ขึ้น <strong>3 of 27 selected</strong> กด <strong>Start run</strong> ตรวจ <strong>All tests 6 · Passed 6</strong> สำหรับสองภาพและ <code class="inline">GET /api/products/{staffProductId}</code></li>
+            </ol>
+            <p><strong>จำนวนที่เปลี่ยนไป</strong> รอบแรก Judge สร้างฮับอีกชิ้นและเพิ่มไฟล์ 4 รายการ (รวมไฟล์ขนาดพอดี 2 MiB) รอบหลังรีสตาร์ตอ่านอย่างเดียว หากค่าเดิมหาย ให้เปิด Keep variable values แล้วเริ่มการตรวจทั้งสองรอบใหม่ อย่าใช้รหัสที่เดาจากขั้น 3</p>
+            <p><strong>แปลผล</strong> คำขอที่ตั้งใจส่งข้อมูลผิดจะได้ 400, 401, 403, 404 หรือ 409 ตามชื่อการทดสอบ ตัวเลข All tests นับ assertions ให้ตรวจว่า <strong>Failed 0 · Skipped 0 · Errors 0</strong> ทั้งสองรอบ เก็บภาพผลแต่ละรอบพร้อมชื่อ Collection และเวลาเรียกใช้ เปิดผลก่อนหน้าได้จาก <strong>View all runs</strong> เมื่อเก็บผลครบแล้วคืนค่า Working directory เดิมถ้าเครื่องนี้ใช้ทำงานอื่นด้วย</p>
+          </div>
+        </article>
+
+        <div class="checkpoint">
+          <div class="checkpoint-head">
+            <h4 class="checkpoint-title">Checkpoint 5 · ผ่านครบ 27 Requests / 47 Assertions (0 Failed)</h4>
+            <label class="check-item"><input type="checkbox" class="lab-check" data-id="cp5"> ผ่าน Checkpoint 5 แล้ว</label>
+          </div>
+          <p style="margin:0;">ผล Judge ทั้ง 2 รอบได้ <code class="inline">0 Failed</code> พร้อมภาพหน้าจอ Supabase Table Editor ของตาราง <code class="inline">ProductAttachments</code> คู่กับรายการไฟล์ใน <code class="inline">../InventoryUploads</code> ก่อนและหลังเคสปฏิเสธ (<code class="inline">400</code>/<code class="inline">403</code>)</p>
+        </div>
+      </section>
+
+      <!-- SUBMISSION & RUBRIC -->
+      <section id="submission">
+        <h2 class="section-title">
+          <span class="step-pill">ส่งงาน</span>
+          รายการส่งงาน Lab 03
+        </h2>
+
+        <div class="card">
+          <h3>หลักฐานที่ต้องส่งใน SUT e-Learning Assignment</h3>
+          <p>ใช้ภาพที่เก็บในขั้น 3 เพื่อแสดงว่าจำนวนแถวและไฟล์ไม่เพิ่มเมื่อได้ <code class="inline">400</code> หรือ <code class="inline">403</code> และใช้ผล Runner ในขั้น 5 เพื่อแสดงว่าดาวน์โหลดได้หลังรีสตาร์ต</p>
+          <ol>
+            <li><strong>โค้ดโปรเจกต์ <code class="inline">InventoryApi</code> (CLO4):</strong> บีบอัด <code class="inline">.zip</code> โดย<strong>รวม</strong>โฟลเดอร์ <code class="inline">Migrations/</code> ทั้งหมด (มี <code class="inline">InitialCreate</code>, <code class="inline">AddProductAttachments</code> และไฟล์ snapshot) แต่<strong>ไม่รวม</strong> <code class="inline">bin/</code>, <code class="inline">obj/</code>, โฟลเดอร์ <code class="inline">InventoryUploads/</code> และห้ามใส่รหัสผ่าน Supabase ในโค้ด</li>
+            <li><strong>ผล Postman Judge และหลักฐาน 2 ตำแหน่ง (CLO4):</strong> ผล Runner ทั้ง 2 รอบ (<code class="inline">24/41</code> และ <code class="inline">3/6</code>, <code class="inline">0 Failed</code>), ภาพคู่ Supabase <code class="inline">ProductAttachments</code> กับโฟลเดอร์ดิสก์ก่อน–หลังเคสปฏิเสธ และภาพ <code class="inline">qc.png</code> ที่ดาวน์โหลดกลับมาไม่ทับกัน</li>
+          </ol>
+          <div class="callout warn">
+            <strong>ถ้าใช้บัญชี Windows ร่วมกัน</strong> เมื่อเก็บหลักฐานและส่งงานแล้ว กด Ctrl+C หยุด API แล้วรันใน Starter ด้วยคำสั่ง <code class="inline">dotnet user-secrets remove "ConnectionStrings:DefaultConnection"</code> เพราะสำเนา Starter ทุกชุดใช้ UserSecretsId เดียวกันในบัญชีนั้น ล้าง Token ใน Postman ออกจากบัญชี Postman, Supabase และบัญชีที่ใช้ลงชื่อเข้าใช้ก่อนออกจากเครื่อง
+          </div>
+
+          <div class="code-wrap">
+            <div class="code-header">
+              <span>แบบบันทึกสำหรับแนบส่ง (CLO3 + CLO1) — คัดลอกไปเติมคำตอบ</span>
+              <button class="copy-btn" onclick="copyCode(this)">คัดลอก</button>
+            </div>
+            <pre><code>### คำอธิบายหลักการ (CLO3)
+1. Service Layer &amp; DI: เหตุใดจึงแยก AttachmentService และ IFileStorage ออกจาก AttachmentsController และหากเปลี่ยนจาก LocalFileStorage เป็น Object Storage ต้องแก้จุดใดบ้าง?
+   ตอบ: ...
+
+2. สิทธิ์และคู่รหัส (กรณี Admin แนบ hub-recheck/qc.png ให้สินค้าของ Staff):
+   - Products.CreatedByUserId คือใคร และ ProductAttachments.UploadedByUserId คือใคร?
+   - เหตุใด Staff จึงดาวน์โหลดภาพนี้ได้ และเหตุใด Admin จึงได้ 404 เมื่อขอภาพคีย์บอร์ดผ่าน URL ของสินค้าฮับ?
+   ตอบ: ...
+
+3. ความสอดคล้องดิสก์ vs Supabase: หาก SaveAsync เขียนไฟล์สำเร็จแล้ว SaveChangesAsync ล้มเหลว จะเกิดอะไรขึ้นและจะตรวจหรือจัดการอย่างไร?
+   ตอบ: ...
+
+### บันทึกที่มาและความซื่อสัตย์ (CLO1)
+- ส่วนที่ใช้จาก Starter โครงในคู่มือ และ TestFiles ...
+- ส่วนที่เติมเองใน ลายเซ็น 1–4 และสิ่งที่ตรวจด้วยตนเองใน ตรวจงาน ...
+- แหล่งอ้างอิงหรือเครื่องมือ AI ที่ใช้ช่วย (ถ้ามี): ...
+- ยืนยันว่าไม่ได้เปิดเผยรหัสผ่าน Supabase / user-secrets ในไฟล์ส่งงาน: ...</code></pre>
+          </div>
+
+
+        </div>
+      </section>
+
+      <!-- TROUBLESHOOTING -->
+      <section id="troubleshooting">
+        <h2 class="section-title">
+          <span class="step-pill">ช่วยเหลือ</span>
+          10 ปัญหาที่พบบ่อย (Troubleshooting) &amp; โจทย์เสริม
+        </h2>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>อาการที่พบ</th><th>สาเหตุหลัก</th><th>วิธีแก้ไข</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>สร้าง <code class="inline">InitialCreate</code> ซ้ำแล้วพบชื่อ migration เดิม</td>
+                  <td>สร้างไฟล์ไว้แล้ว แต่การอัปเดตฐานข้อมูลครั้งก่อนยังไม่สำเร็จ</td>
+                  <td>แก้การเชื่อมต่อและใช้ <code class="inline">dotnet ef database update</code> กับไฟล์เดิม เก็บโฟลเดอร์ Migrations ไว้</td>
+                </tr>
+                <tr>
+                  <td>ขั้น 3 ได้ <code class="inline">CS0106</code> หรือ <code class="inline">CS0103</code> ที่ Download</td>
+                  <td>วางเมธอดนอกคลาส หรือขาดเส้นทางดาวน์โหลด</td>
+                  <td>ตรวจส่วนต้นและท้ายของไฟล์ใน ลายเซ็น 2–3 รวมทั้ง <code class="inline">[HttpGet]</code> และ Download ชั่วคราว</td>
+                </tr>
+                <tr>
+                  <td>ขั้น 4 ยังได้ <code class="inline">501</code> หรือ build แจ้งว่าไฟล์ถูกใช้งานอยู่</td>
+                  <td>ยังมีเมธอดชั่วคราว หรือยังรันโปรแกรมที่ build ไว้ในขั้น 3</td>
+                  <td>หยุด API ด้วย Ctrl+C ตรวจว่าแทนที่ Download เดิมแล้วและบันทึกทั้งสองไฟล์ รัน <code class="inline">dotnet build --no-incremental</code> แล้วเริ่ม API ใหม่</td>
+                </tr>
+                <tr>
+                  <td>ต่อ Supabase แล้วค้าง / <code class="inline">Network is unreachable</code></td>
+                  <td>คัดลอก Direct Connection ที่เป็น IPv6-only แทน Session Pooler</td>
+                  <td>เปลี่ยนมาใช้ <strong>Session Pooler</strong> (<code class="inline">pooler.supabase.com</code>, Port <code class="inline">5432</code>, <code class="inline">SSL Mode=Require</code>)</td>
+                </tr>
+                <tr>
+                  <td><code class="inline">dotnet ef</code> กลับไปสร้างตารางใน <code class="inline">localhost</code> แทน Supabase</td>
+                  <td>ตั้ง User Secrets ผิดโปรเจกต์ หรือมีค่าตัวแปรแวดล้อมทับอยู่</td>
+                  <td>หยุด API แล้วตรวจ <code class="inline">Test-Path Env:ConnectionStrings__DefaultConnection</code> ถ้าเป็น True และเป็นค่าทดสอบเก่าของตน ให้ใช้ <code class="inline">Remove-Item Env:ConnectionStrings__DefaultConnection</code> เฉพาะหน้าต่างนี้ ตั้งค่าขั้น 1.2 ใน Starter ใหม่แล้วตรวจ <code class="inline">dotnet ef dbcontext info</code> อีกครั้ง</td>
+                </tr>
+                <tr>
+                  <td>ขึ้น <code class="inline">password authentication failed</code> หรือ <code class="inline">Tenant or user not found</code></td>
+                  <td>รหัสฐานข้อมูลผิด หรือใช้ Host กับ Username คนละโปรเจกต์</td>
+                  <td>เปิด Connect → Session pooler ในโปรเจกต์เดิม เทียบ Host และ <code class="inline">postgres.&lt;project-ref&gt;</code> ทั้งคำ แล้วทำขั้น 1.2 อีกครั้งด้วย Database password เดิม ห้ามใช้รหัส GitHub หรือ API key</td>
+                </tr>
+                <tr>
+                  <td>รัน Supabase ได้ error เรื่อง prepared statement</td>
+                  <td>ใช้ Transaction Pooler (Port <code class="inline">6543</code>) แทน Session Pooler (Port <code class="inline">5432</code>)</td>
+                  <td>เปลี่ยน Port ใน connection string เป็น <code class="inline">5432</code> (Session Pooler)</td>
+                </tr>
+                <tr>
+                  <td>ดาวน์โหลดภาพได้ขนาดเล็กกว่าต้นฉบับ 8 ไบต์และเปิดรูปไม่ได้</td>
+                  <td>อาจอ่านลายเซ็นแล้วส่งต่อ stream จากตำแหน่งที่เปลี่ยนไป</td>
+                  <td>ดูตำแหน่งก่อนและหลังอ่านลายเซ็น แล้วตรวจว่าขณะเริ่มเขียน ไบต์แรกคือส่วนใดของรูป</td>
+                </tr>
+                <tr>
+                  <td><code class="inline">GET .../attachments/{id}</code> เกิด <code class="inline">ObjectDisposedException</code></td>
+                  <td>อายุของ stream อาจสั้นกว่าการส่ง response</td>
+                  <td>ตั้งจุดหยุดก่อนออกจาก Service และ Controller แล้วตรวจว่ามีใครปิด stream ขณะที่ยังต้องอ่านหรือไม่</td>
+                </tr>
+                <tr>
+                  <td>Postman Runner ส่ง <code class="inline">POST</code> แล้วได้ <code class="inline">400</code> หรือไม่ส่งไฟล์</td>
+                  <td>ยังไม่ได้ตั้ง <strong>Working Directory</strong> ใน Postman ชี้ที่ <code class="inline">TestFiles/</code></td>
+                  <td>ตรวจ Location ใน <strong>Settings → General → Working directory</strong> ให้ลงท้ายด้วย <code class="inline">TestFiles</code> ตรวจว่า <code class="inline">hub/qc.png</code> ยังอยู่ แล้วเริ่มรอบแรกใหม่</td>
+                </tr>
+                <tr>
+                  <td>Folder 5 ได้ <code class="inline">404</code> สองรูป และ <code class="inline">200</code> แบบรายการสินค้าแทนสินค้าชิ้นเดียว</td>
+                  <td>ค่าใน Collection ว่าง ทำให้ URL เป็น <code class="inline">/api/products//attachments/</code> หรือ <code class="inline">/api/products/</code></td>
+                  <td>เปิด <strong>Keep variable values</strong> แล้วรัน Folders 1–4 ใหม่ก่อนรีสตาร์ต API</td>
+                </tr>
+                <tr>
+                  <td><code class="inline">DELETE /api/products/{id}</code> ได้ <code class="inline">500</code></td>
+                  <td>การลบไปถึงข้อจำกัด foreign key ในฐานข้อมูล</td>
+                  <td>เทียบจังหวะตรวจสิทธิ์ ตรวจไฟล์แนบ และลบใน Delete จุดใดเป็นโอกาสสุดท้ายที่จะตอบ 409 ได้?</td>
+                </tr>
+                <tr>
+                  <td>อัปโหลดไฟล์ที่ถูกปฏิเสธ (<code class="inline">400</code>/<code class="inline">403</code>) แล้วยังเจอไฟล์ในดิสก์</td>
+                  <td>ตรวจไม่ครบก่อนเกิดการเขียน หรือมีไฟล์ค้างจากรอบก่อน</td>
+                  <td>จดคีย์ก่อนเริ่ม ตั้งจุดหยุดที่ Storage แล้วส่งไฟล์ทดสอบที่ควรถูกปฏิเสธ คำขอนี้ไปถึงขั้นใด?</td>
+                </tr>
+                <tr>
+                  <td>ลบไฟล์ในดิสก์ด้วยมือแล้วดาวน์โหลดได้ <code class="inline">404</code> แทน <code class="inline">500</code></td>
+                  <td>อาจรวมกรณีไม่พบแถวกับเปิดไฟล์ไม่ได้ไว้ด้วยกัน</td>
+                  <td>เทียบสิ่งที่ค้นพบในตารางและบนดิสก์ในสองกรณีนี้ แล้วตรวจสถานะที่ Service ส่งให้ Controller</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>โจทย์เสริม (สำหรับผู้ที่ผ่าน Judge ครบแล้ว)</h3>
+          <div class="grid-2">
+            <div>
+              <p><strong>1. เพิ่มรายการไฟล์แนบของสินค้า:</strong><br>
+              เพิ่ม <code class="inline">GET /api/products/{productId}/attachments</code> โดยใช้สิทธิ์เดียวกับ Upload/Download และคืน <code class="inline">List&lt;AttachmentResponse&gt;</code> เรียงตาม <code class="inline">Id</code> (ต้องไม่กระทบ Judge เดิมทั้ง 27 ข้อ)</p>
+            </div>
+            <div>
+              <p><strong>2. ออกแบบ <code class="inline">SupabaseFileStorage : IFileStorage</code>:</strong><br>
+              วิเคราะห์ว่าหากสัปดาห์หน้าเปลี่ยนจาก <code class="inline">LocalFileStorage</code> เป็น Object Storage บนคลาวด์ ต้องเปลี่ยนคลาสใดบ้าง และโค้ดใน <code class="inline">AttachmentService</code> ต้องแก้หรือไม่ เพราะเหตุใด</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    async function copyCode(btn) {
+      const code = btn.closest('.code-wrap').querySelector('pre code').textContent;
+      const original = btn.dataset.label || btn.innerText;
+      btn.dataset.label = original;
+      try {
+        await navigator.clipboard.writeText(code);
+        btn.innerText = 'คัดลอกแล้ว!';
+        btn.classList.add('copied');
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(btn.closest('.code-wrap').querySelector('pre code'));
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        btn.innerText = 'กด Ctrl+C / ⌘C';
+      }
+      clearTimeout(btn._copyTimer);
+      btn._copyTimer = setTimeout(() => {
+        btn.innerText = original;
+        btn.classList.remove('copied');
+      }, 2200);
+    }
+    const checkboxes = document.querySelectorAll('.lab-check');
+    const STORAGE_KEY = 'dotnet_lab03_guide_v1_progress';
+
+    function loadProgress() {
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; } catch {}
+      checkboxes.forEach(cb => { cb.checked = !!saved[cb.dataset.id]; });
+      updateProgressUI();
+    }
+
+    function updateProgressUI() {
+      const total = checkboxes.length;
+      const done = Array.from(checkboxes).filter(cb => cb.checked).length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      document.getElementById('progressText').innerText = `${done} / ${total}`;
+      document.getElementById('progressFill').style.width = `${pct}%`;
+
+      const state = {};
+      checkboxes.forEach(cb => { state[cb.dataset.id] = cb.checked; });
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    checkboxes.forEach(cb => cb.addEventListener('change', updateProgressUI));
+    loadProgress();
+  </script>
+</body>
+</html>
